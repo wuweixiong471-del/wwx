@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IELTS Study Agent</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   CSS Variables & Reset
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  --bg: #0b1121;
+  --surface: #111827;
+  --surface2: #1a2332;
+  --border: #1e2d3d;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --accent: #38bdf8;
+  --green: #4ade80;
+  --red: #f87171;
+  --yellow: #fbbf24;
+  --purple: #c084fc;
+  --orange: #fb923c;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh;
+}
+a{color:var(--accent);text-decoration:none}
+
+/* ═══════════════════════════════════════════════════════════════
+   Layout
+   ═══════════════════════════════════════════════════════════════ */
+.app{max-width:1200px;margin:0 auto;padding:16px 20px}
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:20px;
+  flex-wrap:wrap;gap:12px;
+}
+.logo{
+  font-size:22px;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.status-bar{display:flex;gap:14px;font-size:13px;color:var(--text2);flex-wrap:wrap}
+.status-bar span{background:var(--surface2);padding:4px 10px;border-radius:6px}
+.status-bar .live{color:var(--green)}
+
+/* ═══════════════════════════════════════════════════════════════
+   Tabs
+   ═══════════════════════════════════════════════════════════════ */
+.tabs{display:flex;gap:4px;margin-bottom:24px;overflow-x:auto;padding-bottom:4px}
+.tab-btn{
+  padding:10px 20px;border:none;background:transparent;color:var(--text2);
+  font-size:14px;cursor:pointer;border-radius:8px;white-space:nowrap;
+  transition:all .2s;font-weight:500;
+}
+.tab-btn:hover{background:var(--surface2);color:var(--text)}
+.tab-btn.active{background:var(--accent);color:#0b1121;font-weight:600}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* ═══════════════════════════════════════════════════════════════
+   Cards & Grid
+   ═══════════════════════════════════════════════════════════════ */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;margin-bottom:16px;
+}
+.card h3{font-size:15px;color:var(--text2);margin-bottom:10px;font-weight:500}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;text-align:center;
+}
+.stat-card .value{font-size:28px;font-weight:700}
+.stat-card .label{font-size:12px;color:var(--text2);margin-top:4px}
+.stat-card.accent .value{color:var(--accent)}
+.stat-card.green .value{color:var(--green)}
+.stat-card.yellow .value{color:var(--yellow)}
+.stat-card.red .value{color:var(--red)}
+.stat-card.purple .value{color:var(--purple)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.chart-box canvas{max-height:280px}
+
+/* ═══════════════════════════════════════════════════════════════
+   Forms
+   ═══════════════════════════════════════════════════════════════ */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:var(--text2);margin-bottom:4px}
+input,textarea,select{
+  width:100%;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:14px;font-family:inherit;
+  transition:border .2s;
+}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+textarea{resize:vertical;min-height:100px}
+button{
+  padding:10px 20px;border:none;border-radius:8px;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all .2s;
+}
+.btn-primary{background:var(--accent);color:#0b1121}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{opacity:.9}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ═══════════════════════════════════════════════════════════════
+   Table
+   ═══════════════════════════════════════════════════════════════ */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--text2);font-weight:500;font-size:12px;text-transform:uppercase}
+tr:hover{background:var(--surface2)}
+
+/* ═══════════════════════════════════════════════════════════════
+   Vocab Cards
+   ═══════════════════════════════════════════════════════════════ */
+.vocab-card{
+  background:transparent;cursor:pointer;min-height:200px;user-select:none;perspective:800px;
+}
+.vocab-card-inner{
+  position:relative;width:100%;height:100%;min-height:200px;
+  transition:transform .5s;transform-style:preserve-3d;
+}
+.vocab-card.flipped .vocab-card-inner{transform:rotateY(180deg)}
+.vocab-card-face{
+  position:absolute;top:0;left:0;width:100%;height:100%;min-height:200px;
+  backface-visibility:hidden;border-radius:14px;border:2px solid var(--border);
+  background:var(--surface);padding:24px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+}
+.vocab-card-back{
+  transform:rotateY(180deg);
+  background:var(--surface2);border-color:var(--accent);
+}
+.vocab-card:hover .vocab-card-face{border-color:var(--accent)}
+.vocab-card .word{font-size:26px;font-weight:700;margin-bottom:8px}
+.vocab-card .definition{font-size:15px;color:var(--text2)}
+.vocab-card .example{font-size:13px;color:var(--text2);margin-top:8px;font-style:italic}
+.vocab-card .anchor{font-size:13px;color:var(--purple);margin-top:6px}
+
+/* Inline editing */
+.inline-edit{cursor:pointer;border-bottom:1px dashed transparent;transition:all .2s;padding:2px 4px;border-radius:3px;min-width:40px;display:inline-block}
+.inline-edit:hover{border-bottom-color:var(--accent);background:var(--surface2)}
+.inline-edit input{background:var(--surface2);border:1px solid var(--accent);color:var(--text);padding:3px 6px;border-radius:4px;font-size:inherit;font-family:inherit;width:100%;min-width:120px}
+.inline-edit input:focus{outline:none}
+.rating-btns{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.rating-btns button{
+  width:36px;height:36px;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);font-size:13px;cursor:pointer;
+}
+.rating-btns button:hover{border-color:var(--accent);background:var(--surface)}
+
+/* ═══════════════════════════════════════════════════════════════
+   Scoring Display
+   ═══════════════════════════════════════════════════════════════ */
+.score-bar{display:flex;gap:8px;align-items:end;margin:12px 0}
+.score-dim{flex:1;text-align:center}
+.score-dim .bar{
+  height:6px;background:var(--border);border-radius:3px;margin-bottom:6px;overflow:hidden
+}
+.score-dim .bar-fill{height:100%;border-radius:3px;transition:width .5s}
+.score-dim .dim-label{font-size:11px;color:var(--text2)}
+.score-dim .dim-value{font-size:18px;font-weight:700}
+
+/* Rubric panels */
+.rubric-panel summary{font-weight:600;font-size:14px;cursor:pointer;color:var(--accent)}
+.rubric-panel summary:hover{color:var(--text)}
+.rubric-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;font-size:13px}
+.rubric-dim h4{color:var(--accent);margin-bottom:6px;font-size:13px}
+.rubric-table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}
+.rubric-table th{background:var(--surface2);padding:4px 8px;text-align:left;width:50px;color:var(--text2);white-space:nowrap}
+.rubric-table td{padding:4px 8px;border-bottom:1px solid var(--border);color:var(--text2)}
+.checklist{background:var(--surface2);padding:8px 12px;border-radius:6px;margin-top:6px;font-size:12px;color:var(--text2);line-height:1.6}
+.calibration{background:rgba(251,191,36,0.08);border:1px solid var(--yellow);padding:8px 12px;border-radius:6px;margin-top:12px;font-size:12px;color:var(--yellow)}
+@media(max-width:768px){.rubric-grid{grid-template-columns:1fr}}
+
+/* ═══════════════════════════════════════════════════════════════
+   Sub Tabs
+   ═══════════════════════════════════════════════════════════════ */
+.sub-tabs{display:flex;gap:2px;margin-bottom:16px}
+.sub-tab{
+  padding:8px 16px;border:none;background:transparent;color:var(--text2);
+  font-size:13px;cursor:pointer;border-radius:6px;transition:all .2s;
+}
+.sub-tab:hover{background:var(--surface2);color:var(--text)}
+.sub-tab.active{background:var(--surface2);color:var(--accent);font-weight:600}
+.sub-content{display:none}
+.sub-content.active{display:block}
+
+/* ═══════════════════════════════════════════════════════════════
+   Badge & Tags
+   ═══════════════════════════════════════════════════════════════ */
+.badge{
+  display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600
+}
+.badge-green{background:#064e3b;color:var(--green)}
+.badge-red{background:#450a0a;color:var(--red)}
+.badge-yellow{background:#422006;color:var(--yellow)}
+.badge-blue{background:#0c1929;color:var(--accent)}
+
+.tag{
+  display:inline-block;padding:4px 10px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:6px;font-size:12px;color:var(--text2);margin:2px;cursor:pointer;
+}
+.tag:hover{border-color:var(--accent);color:var(--text)}
+
+/* ═══════════════════════════════════════════════════════════════
+   Plan List
+   ═══════════════════════════════════════════════════════════════ */
+.plan-item{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  background:var(--surface2);border-radius:8px;margin-bottom:6px;
+}
+.plan-item.done{opacity:.5;text-decoration:line-through}
+.plan-item input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:var(--accent)}
+.plan-item .skill-tag{
+  padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap
+}
+.plan-item .skill-tag.writing{background:#064e3b;color:var(--green)}
+.plan-item .skill-tag.reading{background:#0c1929;color:var(--accent)}
+.plan-item .skill-tag.listening{background:#422006;color:var(--yellow)}
+.plan-item .skill-tag.speaking{background:#2a0a3e;color:var(--purple)}
+.plan-item .skill-tag.vocab{background:#3b1300;color:var(--orange)}
+
+/* ═══════════════════════════════════════════════════════════════
+   Spinner & Loading
+   ═══════════════════════════════════════════════════════════════ */
+.spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{color:var(--text2);font-size:13px}
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:8px;color:#fff;font-size:14px;z-index:999;animation:slideIn .3s ease}
+.toast.error{background:#450a0a;border:1px solid var(--red)}
+.toast.success{background:#064e3b;border:1px solid var(--green)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ═══════════════════════════════════════════════════════════════
+   Feedback Card
+   ═══════════════════════════════════════════════════════════════ */
+.feedback-card{background:linear-gradient(135deg,#0c1929,#1a2332);border:1px solid var(--accent);border-radius:var(--radius);padding:16px;margin-top:12px}
+.feedback-card .fb-position{font-size:15px;font-weight:600;color:var(--accent)}
+.feedback-card .fb-item{margin-top:8px;font-size:13px;color:var(--text2)}
+.feedback-card .fb-item strong{color:var(--text)}
+
+/* ═══════════════════════════════════════════════════════════════
+   Speaking Chat
+   ═══════════════════════════════════════════════════════════════ */
+.speaking-chat{max-height:500px;overflow-y:auto;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.chat-msg{padding:12px 16px;border-radius:12px;max-width:85%;font-size:14px;line-height:1.5}
+.chat-msg.examiner{background:var(--surface2);align-self:flex-start;border-bottom-left-radius:4px}
+.chat-msg.user{background:#0c1929;border:1px solid var(--accent);align-self:flex-end;border-bottom-right-radius:4px}
+.chat-msg.system{background:rgba(251,191,36,0.1);border:1px solid var(--yellow);align-self:center;max-width:95%;font-size:13px;text-align:center}
+.chat-msg .role{font-size:11px;color:var(--text2);margin-bottom:4px}
+.chat-msg.thinking-msg{opacity:0.7;font-style:italic}
+.dots-anim{animation:dotPulse 1.5s infinite}
+@keyframes dotPulse{0%,20%{opacity:0}50%{opacity:1}80%,100%{opacity:0}}
+
+/* Plan Chat FAB */
+.plan-chat-fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#0b1121;font-size:24px;border:none;cursor:pointer;z-index:150;box-shadow:0 4px 16px rgba(56,189,248,0.3);transition:transform .2s;display:flex;align-items:center;justify-content:center}
+.plan-chat-fab:hover{transform:scale(1.08)}
+
+/* Plan Chat Drawer */
+.plan-chat-drawer{position:fixed;bottom:90px;right:24px;width:420px;max-width:95vw;height:520px;max-height:70vh;background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;z-index:151;box-shadow:0 8px 32px rgba(0,0,0,0.5);animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.plan-chat-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);font-weight:600;font-size:14px}
+.plan-chat-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.plan-chat-input-row{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border)}
+.plan-chat-input-row input{flex:1}
+.plan-change-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin:4px 0;font-size:12px}
+.plan-change-card.add{border-left:3px solid var(--green)}
+.plan-change-card.update{border-left:3px solid var(--accent)}
+.plan-change-card.delete{border-left:3px solid var(--red)}
+.speaking-controls{display:flex;gap:8px;align-items:center}
+.record-btn{padding:12px 24px;border-radius:24px;font-size:15px;font-weight:600;border:none;cursor:pointer;transition:all .2s}
+.record-btn.idle{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.record-btn.recording{background:var(--red);color:#fff;animation:pulse 1.5s infinite}
+.record-btn:hover{opacity:.9}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0.4)}50%{box-shadow:0 0 0 12px rgba(248,113,113,0)}}
+
+/* ═══════════════════════════════════════════════════════════════
+   Diagnostic Card
+   ═══════════════════════════════════════════════════════════════ */
+.diag-card{background:linear-gradient(135deg,#1a1145,#1a2332);border:1px solid var(--purple);border-radius:14px;padding:20px;margin-bottom:16px}
+.diag-card h3{margin-bottom:12px}
+.diag-priority{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.diag-priority span{padding:6px 12px;border-radius:6px;font-size:13px;font-weight:600}
+.diag-priority .p1{background:#450a0a;color:var(--red)}
+.diag-priority .p2{background:#422006;color:var(--yellow)}
+.diag-priority .p3{background:#0c1929;color:var(--accent)}
+.diag-priority .p4{background:#1a1145;color:var(--purple)}
+.diag-actions{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.diag-actions div{font-size:13px;padding:8px 12px;background:var(--surface2);border-radius:6px;display:flex;align-items:center;gap:8px}
+
+/* ═══════════════════════════════════════════════════════════════
+   Easter Eggs — Greetings and streaks
+   ═══════════════════════════════════════════════════════════════ */
+.greeting-banner{
+  background:linear-gradient(135deg,rgba(56,189,248,0.12),rgba(192,132,252,0.12));
+  border:1px solid rgba(56,189,248,0.25);border-radius:10px;
+  padding:10px 16px;margin-bottom:16px;font-size:14px;color:var(--text);
+  text-align:center;animation:greetingFadeIn .6s ease;
+  position:relative;
+}
+.greeting-banner.morning{background:linear-gradient(135deg,rgba(251,191,36,0.1),rgba(251,146,60,0.08))}
+.greeting-banner.evening{background:linear-gradient(135deg,rgba(192,132,252,0.12),rgba(56,56,120,0.12))}
+@keyframes greetingFadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes greetingFadeOut{from{opacity:1}to{opacity:0;transform:translateY(-4px)}}
+
+.countdown-hint{
+  font-size:12px;color:var(--text2);text-align:center;margin-bottom:8px;
+  font-style:italic;opacity:0.85;
+}
+.countdown-hint.urgent{color:var(--yellow);opacity:1;font-weight:500}
+.countdown-hint.today{color:var(--accent);opacity:1;font-weight:600;font-size:13px}
+
+.streak-card{
+  background:linear-gradient(135deg,rgba(251,191,36,0.08),rgba(251,146,60,0.05));
+  border:1px solid var(--yellow);border-radius:var(--radius);padding:14px 18px;
+  margin-bottom:12px;animation:greetingFadeIn .5s ease;
+}
+
+
+.ach-item{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:12px 14px;display:flex;gap:10px;align-items:center;transition:all .2s;
+}
+.ach-item.unlocked{border-color:var(--purple);background:linear-gradient(135deg,rgba(192,132,252,0.08),rgba(56,189,248,0.04))}
+.ach-item.locked{opacity:0.5;filter:grayscale(0.5)}
+.ach-item .ach-icon{font-size:24px;flex-shrink:0}
+.ach-item .ach-info{font-size:12px;line-height:1.5}
+.ach-item .ach-name{font-weight:600;color:var(--text)}
+.ach-item.locked .ach-name{color:var(--text2)}
+.ach-item .ach-desc{color:var(--text2);font-size:11px}
+.ach-item .ach-hint{color:var(--yellow);font-size:10px;font-style:italic}
+
+/* ═══════════════════════════════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════════════════════════════ */
+@media(max-width:768px){
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  header{flex-direction:column;align-items:flex-start}
+  .tabs{flex-wrap:nowrap}
+}
+@media(max-width:480px){
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .app{padding:10px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header>
+    <div class="logo" id="logoEl" title="IELTS Study Agent">🎓 IELTS Study Agent</div>
+    <div id="statusBar" class="status-bar">
+      <span id="stAI">🤖 --</span>
+      <span id="stDays" onclick="showCalendarPreview()" title="点击查看备考日历" style="cursor:pointer">📅 --</span>
+      <span id="stTarget">🎯 --</span>
+      <span id="stStreak">🔥 0天</span>
+    </div>
+  </header>
+
+  <!-- Main Tabs -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="dashboard">📊 仪表盘</button>
+    <button class="tab-btn" data-tab="plan">📅 学习计划</button>
+    <button class="tab-btn" data-tab="practice">✏️ 练习</button>
+    <button class="tab-btn" data-tab="vocab">📝 词汇</button>
+    <button class="tab-btn" data-tab="history">📋 历史</button>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       Tab 1: Dashboard
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="tab-dashboard" class="tab-content active">
+    <!-- Stat cards -->
+    <div class="stat-grid" id="statCards"></div>
+
+    <!-- Easter egg: greeting banner -->
+    <div id="greetingBannerArea"></div>
+    <!-- Easter egg: countdown + streak -->
+    <div id="countdownArea"></div>
+
+    <!-- Achievements -->
+    <details class="card" id="achievementCard" style="margin-bottom:16px">
+      <summary style="font-weight:600;font-size:14px;cursor:pointer">🏅 成就展柜 <span id="achSummary" style="font-size:12px;color:var(--text2)"></span></summary>
+      <div id="achievementGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px"></div>
+    </details>
+
+    <!-- Today's tasks (editable) -->
+    <div class="card">
+      <h3>📋 今日任务 <span id="todayProgress" style="font-size:12px;color:var(--text2)"></span>
+        <span style="float:right">
+          <button class="btn-sm btn-secondary" onclick="addTodayTask()">+ 添加</button>
+          <button class="btn-sm btn-secondary" onclick="batchToggleToday()" id="btnBatchToday">☐ 全选/取消</button>
+          <button class="btn-sm btn-danger" onclick="batchDeleteToday()">🗑 批量删除</button>
+        </span>
+      </h3>
+      <div id="todayTasks"><p style="color:var(--text2)">还没有今日任务，去「学习计划」页创建一个吧。</p></div>
+    </div>
+
+    <!-- Diagnostic Summary -->
+    <div class="diag-card" id="diagCard" style="display:none">
+      <h3>📊 诊断摘要 <button class="btn-sm btn-secondary" onclick="refreshDiagnosis()" style="float:right" id="btnRefreshDiag">🔄 刷新</button></h3>
+      <div id="diagContent"></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid-2">
+      <div class="chart-box"><canvas id="radarChart"></canvas></div>
+      <div class="chart-box"><canvas id="trendChart"></canvas></div>
+    </div>
+
+    <!-- Coach observations -->
+    <div class="card" id="coachCard" style="display:none">
+      <h3>🧠 教练观察</h3>
+      <div id="coachObs" style="font-size:13px"></div>
+    </div>
+
+    <!-- Top errors -->
+    <div class="card" id="errorCard" style="display:none">
+      <h3>⚠️ 高频错误</h3>
+      <div id="topErrors"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       Tab 2: Study Plan
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="tab-plan" class="tab-content">
+    <!-- Config (compact) -->
+    <details class="card" style="margin-bottom:12px">
+      <summary style="font-weight:600;font-size:14px;cursor:pointer">⚙️ 备考设置</summary>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px">
+        <div class="form-group"><label>目标分数</label><input type="number" id="cfgTarget" step="0.5" min="0" max="9" placeholder="如 7.0"></div>
+        <div class="form-group"><label>考试日期</label><input type="date" id="cfgDate"></div>
+        <div class="form-group"><label>每天可用 (h)</label><input type="number" id="cfgHours" step="0.5" min="1" max="12" placeholder="3"></div>
+        <div style="display:flex;align-items:end;gap:8px;padding-bottom:2px">
+          <button class="btn-primary" onclick="saveConfig()">💾 保存</button>
+          <button class="btn-secondary" onclick="generatePlan()" id="btnGenerate">🤖 AI 生成</button>
+        </div>
+      </div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--text2);font-size:12px">当前水平（可选）</summary>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">
+          <div class="form-group"><label>听力</label><input type="number" id="cfgL" step="0.5" min="0" max="9" placeholder="5.5"></div>
+          <div class="form-group"><label>阅读</label><input type="number" id="cfgR" step="0.5" min="0" max="9" placeholder="6.0"></div>
+          <div class="form-group"><label>写作</label><input type="number" id="cfgW" step="0.5" min="0" max="9" placeholder="5.0"></div>
+          <div class="form-group"><label>口语</label><input type="number" id="cfgS" step="0.5" min="0" max="9" placeholder="5.5"></div>
+        </div>
+      </details>
+    </details>
+
+    <!-- Weekly Plan - Horizontal Day Cards -->
+    <div class="card">
+      <h3>📅 本周计划 <button class="btn-sm btn-secondary" onclick="addPlanItem()" style="float:right">+ 添加任务</button></h3>
+      <div id="planWeekView" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;overflow-x:auto">
+        <p style="color:var(--text2);grid-column:1/-1">先保存设置，然后点击「AI 生成计划」。</p>
+      </div>
+      <details style="margin-top:12px"><summary style="font-size:12px;color:var(--text2);cursor:pointer">📋 列表视图</summary>
+        <div id="planList" style="margin-top:8px"></div>
+      </details>
+    </div>
+
+    <!-- AI Strategy -->
+    <div class="card" id="strategyCard" style="display:none">
+      <h3>🎯 备考策略</h3>
+      <p id="strategyText" style="color:var(--text2)"></p>
+      <div id="phasesList"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       Tab 3: Practice
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="tab-practice" class="tab-content">
+    <!-- Sub tabs -->
+    <div class="sub-tabs">
+      <button class="sub-tab active" data-sub="writing">✍️ 写作</button>
+      <button class="sub-tab" data-sub="reading">📖 阅读</button>
+      <button class="sub-tab" data-sub="listening">🎧 听力</button>
+      <button class="sub-tab" data-sub="speaking">🗣 口语</button>
+    </div>
+
+    <!-- Writing Sub Tab -->
+    <div id="sub-writing" class="sub-content active">
+      <details class="card rubric-panel" style="margin-bottom:12px">
+        <summary>📖 雅思写作评分标准速查（完整版，点击展开）</summary>
+        <div class="rubric-grid">
+          <div class="rubric-dim"><h4>TR — Task Response 任务回应 (25%)</h4>
+            <table class="rubric-table"><tr><th>7</th><td>回应所有部分，立场清晰，论点充分展开，偶有概括过度</td></tr>
+            <tr><th>6</th><td>回应题目但部分论点未充分展开，结论可能不明确</td></tr>
+            <tr><th>5</th><td>仅部分回应，论点有限，可能跑题或遗漏某些部分</td></tr></table>
+            <div class="checklist">✅ 自查：每个部分都回答了吗？立场一致？论据具体？Task 1 有 overview？</div></div>
+          <div class="rubric-dim"><h4>CC — Coherence &amp; Cohesion 连贯衔接 (25%)</h4>
+            <table class="rubric-table"><tr><th>7</th><td>逻辑清晰，衔接自然，段落组织合理，偶尔过度使用连接词</td></tr>
+            <tr><th>6</th><td>有逻辑但衔接有时机械，段落内部可能缺乏连贯</td></tr>
+            <tr><th>5</th><td>逻辑不清，段落组织混乱，连接词使用错误</td></tr></table>
+            <div class="checklist">✅ 自查：段间递进？连接词自然？每段一件事？指代清楚？</div></div>
+          <div class="rubric-dim"><h4>LR — Lexical Resource 词汇丰富度 (25%)</h4>
+            <table class="rubric-table"><tr><th>7</th><td>词汇量充足，灵活使用低频词，偶有搭配错误</td></tr>
+            <tr><th>6</th><td>词汇基本够用，尝试低频词但有时不准确</td></tr>
+            <tr><th>5</th><td>词汇有限，频繁重复，搭配错误多</td></tr></table>
+            <div class="checklist">✅ 自查：同词重复>3次？同义替换？搭配正确？拼写错误？</div></div>
+          <div class="rubric-dim"><h4>GRA — Grammatical Range 语法多样性 (25%)</h4>
+            <table class="rubric-table"><tr><th>7</th><td>使用多种复杂句式，错误少且不影响理解</td></tr>
+            <tr><th>6</th><td>混合简单句和复杂句，语法错误存在但不频繁</td></tr>
+            <tr><th>5</th><td>句式有限，错误频繁，部分影响理解</td></tr></table>
+            <div class="checklist">✅ 自查：全是简单句？定语从句/条件句/被动句？主谓一致？时态一致？</div></div>
+        </div>
+        <div class="calibration">⚠️ 校准：AI 评分普遍虚高 0.5 分。模板化作文 TR 锁定 ≤6。漏答题目部分 → TR 自动 5。字数不足（T1<150, T2<250）→ TR 降 1 档。</div>
+      </details>
+      <div class="card">
+        <h3>✍️ 写作批改</h3>
+        <div class="form-group"><label>任务类型</label><select id="wTask"><option value="Task 2">Task 2（大作文）</option><option value="Task 1">Task 1（图表作文）</option></select></div>
+        <div class="form-group"><label>题目</label><textarea id="wTopic" rows="2" placeholder="粘贴雅思写作题目..."></textarea></div>
+        <div class="form-group"><label>你的作文</label><textarea id="wEssay" rows="8" placeholder="粘贴你的作文...&#10;&#10;Task 2 至少 250 词，Task 1 至少 150 词"></textarea></div>
+        <button class="btn-primary" onclick="scoreWriting()" id="btnScoreWriting">🤖 AI 评分</button>
+        <div id="writingResult" style="margin-top:16px"></div>
+      </div>
+    </div>
+
+    <!-- Reading Sub Tab -->
+    <div id="sub-reading" class="sub-content">
+      <details class="card rubric-panel" style="margin-bottom:12px">
+        <summary>📖 雅思阅读评分标准速查（点击展开）</summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;color:var(--text2)">
+          <div><h4 style="color:var(--accent);margin-bottom:8px">Raw Score → Band 换算 (Academic)</h4>
+            <table class="rubric-table"><tr><th>39-40</th><td>9.0</td></tr><tr><th>37-38</th><td>8.5</td></tr><tr><th>35-36</th><td>8.0</td></tr><tr><th>33-34</th><td>7.5</td></tr><tr><th>30-32</th><td>7.0</td></tr><tr><th>27-29</th><td>6.5</td></tr><tr><th>23-26</th><td>6.0</td></tr><tr><th>19-22</th><td>5.5</td></tr><tr><th>15-18</th><td>5.0</td></tr></table></div>
+          <div><h4 style="color:var(--accent);margin-bottom:8px">⏱ 时间分配</h4>
+            <table class="rubric-table"><tr><th>P1</th><td>15 分钟</td></tr><tr><th>P2</th><td>20 分钟</td></tr><tr><th>P3</th><td>25 分钟</td></tr></table>
+            <p style="margin-top:8px;font-size:12px">超时 = 蒙完所有剩余题目（不倒扣分，25-33% 正确概率）</p></div>
+        </div>
+        <h4 style="color:var(--accent);margin:12px 0 6px">T/F/NG 判断算法</h4>
+        <ol style="font-size:13px;color:var(--text2);padding-left:20px">
+          <li>文章提到这个话题了吗？<strong>没有 → NOT GIVEN</strong>（停止）</li>
+          <li>文章说的和题目意思：<strong>一致 → TRUE</strong> | <strong>相反 → FALSE</strong> | <strong>信息不足 → NOT GIVEN</strong></li></ol>
+        <div class="checklist">⚠️ 关键区分：FALSE = 文章明确说了相反意思；NOT GIVEN = 文章信息不够判断。不能用自己的逻辑推断！</div>
+        <h4 style="color:var(--accent);margin:12px 0 6px">常见陷阱</h4>
+        <table class="rubric-table"><tr><th>部分匹配</th><td>文章说A，题目问A+B → NOT GIVEN</td></tr>
+        <tr><th>程度转变</th><td>文章比较级，题目最高级 → NOT GIVEN</td></tr>
+        <tr><th>错误归因</th><td>文章说原因A，题目说原因B → FALSE</td></tr>
+        <tr><th>过度概括</th><td>题目加绝对词 (all/always/never) → 高度警惕</td></tr></table>
+      </details>
+      <div class="card">
+        <h3>📖 阅读计分</h3>
+        <div class="form-group"><label>文章标题（可选）</label><input type="text" id="rTitle" placeholder="如：Cambridge 18 Test 1 Passage 1"></div>
+        <div class="grid-2">
+          <div class="form-group"><label>答对题数</label><input type="number" id="rCorrect" min="0" max="40" placeholder="如 28"></div>
+          <div class="form-group"><label>总题数</label><input type="number" id="rTotal" value="40" min="1" max="40"></div>
+        </div>
+        <div class="form-group"><label>错题标签（逗号分隔）</label><input type="text" id="rErrors" placeholder="如 T/F/NG混淆, 同义替换没看出来"></div>
+        <button class="btn-primary" onclick="scoreReading()">📊 换算分数</button>
+        <div id="readingResult" style="margin-top:16px"></div>
+      </div>
+    </div>
+
+    <!-- Listening Sub Tab -->
+    <div id="sub-listening" class="sub-content">
+      <details class="card rubric-panel" style="margin-bottom:12px">
+        <summary>📖 雅思听力评分标准速查（点击展开）</summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;color:var(--text2)">
+          <div><h4 style="color:var(--accent);margin-bottom:8px">Raw Score → Band 换算</h4>
+            <table class="rubric-table"><tr><th>39-40</th><td>9.0</td></tr><tr><th>37-38</th><td>8.5</td></tr><tr><th>35-36</th><td>8.0</td></tr><tr><th>32-34</th><td>7.5</td></tr><tr><th>30-31</th><td>7.0</td></tr><tr><th>26-29</th><td>6.5</td></tr><tr><th>23-25</th><td>6.0</td></tr><tr><th>18-22</th><td>5.5</td></tr><tr><th>16-17</th><td>5.0</td></tr></table></div>
+          <div><h4 style="color:var(--accent);margin-bottom:8px">7 种错误类型</h4>
+            <table class="rubric-table"><tr><th>拼写错误</th><td>听懂了但拼错了</td></tr><tr><th>数字/日期</th><td>15 vs 50, 13 vs 30</td></tr><tr><th>漏听</th><td>走神 / 语速太快 / 连读</td></tr><tr><th>生词没反应</th><td>不熟悉同义替换</td></tr><tr><th>干扰项</th><td>被相似选项误导</td></tr><tr><th>格式错误</th><td>超字数 / 没大写</td></tr><tr><th>单复数</th><td>漏加或多余 s</td></tr></table></div>
+        </div>
+        <h4 style="color:var(--accent);margin:12px 0 6px">各 Section 策略要点</h4>
+        <table class="rubric-table"><tr><th>S1&amp;2</th><td>预判答案类型（名字？数字？日期？）；注意转折词 (but/actually)；数字 teen vs ty 重音不同</td></tr>
+        <tr><th>S3</th><td>注意说话人身份和态度（同意/反对/不确定）；多方对话中易混淆说话人</td></tr>
+        <tr><th>S4</th><td>注意信号词 (firstly/another/finally/however)；答案常为名词短语；学术独白一次过</td></tr></table>
+        <div class="checklist">🔑 核心原则：答案出现在转折词之后 (but/actually/no, it's...)，前面说的是陷阱。</div>
+        <h4 style="color:var(--accent);margin:12px 0 6px">精听三级训练体系</h4>
+        <table class="rubric-table"><tr><th>L1 听写填空</th><td>逐句填空关键名词/数字/日期 → 适合拼写错误多</td></tr>
+        <tr><th>L2 影子跟读</th><td>跟读出错 Section，模仿语调和连读 → 适合漏听/速度跟不上</td></tr>
+        <tr><th>L3 全文听写</th><td>听→暂停→写完整句→直到全对 → 适合生词没反应/严重漏听</td></tr></table>
+      </details>
+      <div class="card">
+        <h3>🎧 听力计分</h3>
+        <div class="grid-2">
+          <div class="form-group"><label>答对题数</label><input type="number" id="lCorrect" min="0" max="40" placeholder="如 30"></div>
+          <div class="form-group"><label>总题数</label><input type="number" id="lTotal" value="40" min="1" max="40"></div>
+        </div>
+        <div class="form-group"><label>错题标签（逗号分隔）</label><input type="text" id="lErrors" placeholder="如 拼写错误, 数字没听清, 干扰项"></div>
+        <button class="btn-primary" onclick="scoreListening()">📊 换算分数</button>
+        <div id="listeningResult" style="margin-top:16px"></div>
+      </div>
+    </div>
+
+    <!-- Speaking Sub Tab -->
+    <div id="sub-speaking" class="sub-content">
+      <details class="card rubric-panel" style="margin-bottom:12px">
+        <summary>📖 雅思口语评分标准速查（点击展开）</summary>
+        <div class="rubric-grid">
+          <div class="rubric-dim"><h4>FC — Fluency &amp; Coherence 流利连贯 (25%)</h4>
+            <table class="rubric-table"><tr><th>7</th><td>流利，偶有思考停顿，逻辑清晰</td></tr>
+            <tr><th>6</th><td>能说但有明显停顿和重复，需要努力维持连贯</td></tr>
+            <tr><th>5</th><td>频繁停顿，逻辑不清，难以跟上</td></tr></table></div>
+          <div class="rubric-dim"><h4>LR — Lexical Resource 词汇丰富度 (25%)</h4>
+            <table class="rubric-table"><tr><th>7</th><td>灵活使用低频词和习语，偶尔搭配不准</td></tr>
+            <tr><th>6</th><td>词汇够用但有限，尝试低频词但有时不当</td></tr>
+            <tr><th>5</th><td>词汇有限，频繁重复，搭配错误多</td></tr></table></div>
+          <div class="rubric-dim"><h4>GRA — Grammatical Range 语法多样性 (25%)</h4>
+            <table class="rubric-table"><tr><th>7</th><td>多种句式，错误少，不影响理解</td></tr>
+            <tr><th>6</th><td>混合简单和复杂句，有语法错误但不频繁</td></tr>
+            <tr><th>5</th><td>句式有限，错误频繁，部分影响理解</td></tr></table></div>
+          <div class="rubric-dim"><h4>P — Pronunciation 发音 (25%)</h4>
+            <table class="rubric-table"><tr><th>7</th><td>清晰，语调自然，偶有不准确的个别音</td></tr>
+            <tr><th>6</th><td>能听懂但口音特征明显，部分发音不准</td></tr>
+            <tr><th>5</th><td>发音错误影响理解，语调机械</td></tr></table></div>
+        </div>
+        <h4 style="color:var(--accent);margin:12px 0 6px">考试流程</h4>
+        <table class="rubric-table"><tr><th>Part 1</th><td>4-5 个日常话题问答 (4-5 min) — 自我介绍、家庭、工作、兴趣</td></tr>
+        <tr><th>Part 2</th><td>1 个话题卡，1 分钟准备 + 2 分钟独白 — 给出主题提示卡</td></tr>
+        <tr><th>Part 3</th><td>4-5 个抽象讨论问题 (4-5 min) — 基于 Part 2 话题的深入探讨</td></tr></table>
+        <div class="calibration">⚠️ 6→7 的跳跃：从"能清晰沟通"到"自然流畅+有深度"。中国口音不扣分 — 只要清晰、流利、有逻辑。AI 评分虚高 0.5。背诵答案 → FC ≤ 5。跑题 → LR 扣 1 档。</div>
+      </details>
+      <div class="card">
+        <h3>🗣 AI 口语考官 <span style="font-size:12px;color:var(--text2)">（浏览器录音 → 实时转文字 → AI 对话打分）</span></h3>
+        <div class="speaking-chat" id="speakingChat">
+          <div class="chat-msg examiner"><div class="role">🤖 雅思考官</div>点击「开始考试」进行口语模拟。支持浏览器语音识别（Chrome/Edge）。</div>
+        </div>
+        <div class="speaking-controls">
+          <button class="record-btn idle" id="btnRecord" onclick="toggleRecording()">🎤 点击录音</button>
+          <span style="font-size:12px;color:var(--text2);white-space:nowrap">
+            空闲自动停：
+            <select id="idleTimeout" onchange="updateIdleTimeout()" style="width:auto;padding:4px 8px;font-size:12px">
+              <option value="3">3秒</option>
+              <option value="5" selected>5秒</option>
+              <option value="8">8秒</option>
+              <option value="10">10秒</option>
+              <option value="15">15秒</option>
+              <option value="20">20秒</option>
+              <option value="30">30秒</option>
+            </select>
+          </span>
+          <input type="text" id="speakingInput" placeholder="或在此打字回答..." style="flex:1" onkeydown="if(event.key==='Enter')sendSpeakingText()">
+          <button class="btn-primary btn-sm" onclick="sendSpeakingText()">发送</button>
+        </div>
+        <div style="margin-top:8px">
+          <button class="btn-secondary btn-sm" onclick="startSpeakingExam()">🎬 开始考试</button>
+          <button class="btn-secondary btn-sm" onclick="finishSpeakingExam()">🏁 结束考试 & 评分</button>
+        </div>
+        <div id="speakingScore" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       Tab 4: Vocabulary
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="tab-vocab" class="tab-content">
+    <div class="grid-2">
+      <!-- Add word -->
+      <div class="card">
+        <h3>➕ 添加新词</h3>
+        <div class="form-group"><label>单词</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="vWord" placeholder="输入单词" style="flex:1" onblur="lookupWord()">
+            <button class="btn-secondary btn-sm" onclick="lookupWord()" id="btnLookup">🔍 查词典</button>
+          </div>
+        </div>
+        <div id="lookupStatus" style="font-size:12px;color:var(--text2);margin-bottom:8px"></div>
+        <div class="form-group"><label>释义</label><input type="text" id="vDef" placeholder="自动填充或手动输入"></div>
+        <div class="form-group"><label>例句</label><input type="text" id="vExample" placeholder="自动填充或手动输入"></div>
+        <div class="form-group"><label>🧠 记忆锚点</label><input type="text" id="vAnchor" placeholder="如：ubi=everywhere → 到处都是的；或联想：'you必quit'→无处不在的你"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-primary" onclick="addVocab()">💾 添加</button>
+          <button class="btn-secondary btn-sm" onclick="clearVocabForm()">清空</button>
+        </div>
+      </div>
+
+      <!-- Review -->
+      <div class="card">
+        <h3>🔄 复习 (<span id="vocabDueCount">0</span> 个待复习)</h3>
+        <button class="btn-secondary" onclick="loadVocabDue()" style="margin-bottom:12px">📋 加载待复习词</button>
+        <div id="vocabReviewArea">
+          <p style="color:var(--text2)">点击上方按钮加载今日到期的词汇。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI text extraction -->
+    <div class="card">
+      <h3>📄 AI 范文词汇提取</h3>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:8px">粘贴一篇雅思范文或英文文章，AI 自动提取高分词汇并按话题分类</p>
+      <div class="form-group"><textarea id="extractText" rows="4" placeholder="粘贴范文或英文文章（至少50词）..."></textarea></div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="extractTopic" placeholder="话题名（留空则 AI 自动识别）" style="flex:1">
+        <button class="btn-primary" onclick="extractVocabFromText()" id="btnExtract">🤖 AI 提取词汇</button>
+      </div>
+      <div id="extractResult" style="margin-top:12px"></div>
+    </div>
+
+    <!-- Preset packs -->
+    <div class="card" id="packCard">
+      <h3>📦 话题词包
+        <span style="float:right">
+          <button class="btn-sm btn-secondary" onclick="showCreatePackForm()">➕ 创建词包</button>
+          <button class="btn-sm btn-secondary" onclick="loadVocabPacks()">🔄 刷新</button>
+        </span>
+      </h3>
+      <!-- Create pack form (hidden by default) -->
+      <div id="createPackForm" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px">
+        <h4 style="margin-bottom:12px">创建新话题词包</h4>
+        <div class="form-group"><label>话题名称 *</label><input type="text" id="newPackName" placeholder="如：Globalization 全球化"></div>
+        <div class="form-group"><label>种子词汇（每行一个，AI 自动扩充）</label><textarea id="newPackSeeds" rows="3" placeholder="globalization&#10;multinational&#10;interconnected&#10;..."></textarea></div>
+        <div style="display:flex;gap:8px">
+          <div class="form-group" style="flex:1"><label>目标分数段</label><select id="newPackBand"><option>5.5-6.5</option><option selected>6.5-7.5</option><option>7.5+</option></select></div>
+          <div class="form-group" style="flex:1"><label>描述（可选）</label><input type="text" id="newPackDesc" placeholder="写作 Task 2 全球化话题"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-primary" onclick="createPack()" id="btnCreatePack">🤖 AI 生成词包</button>
+          <button class="btn-secondary" onclick="document.getElementById('createPackForm').style.display='none'">取消</button>
+        </div>
+        <div id="createPackResult" style="margin-top:8px"></div>
+      </div>
+      <div id="packList"><p style="color:var(--text2)">点击「刷新」加载可导入的话题词汇包。</p></div>
+    </div>
+
+    <!-- Preview pack modal -->
+    <div id="packPreviewOverlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:100;align-items:center;justify-content:center" onclick="if(event.target===this)closePackPreview()">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;max-width:600px;width:90%;max-height:80vh;overflow-y:auto">
+        <h3 id="packPreviewTitle" style="margin-bottom:4px"></h3>
+        <p id="packPreviewDesc" style="font-size:13px;color:var(--text2);margin-bottom:12px"></p>
+        <div id="packPreviewWords"></div>
+        <button class="btn-secondary" onclick="closePackPreview()" style="margin-top:12px">关闭</button>
+      </div>
+    </div>
+
+    <!-- Word list -->
+    <div class="card">
+      <h3>📚 全部词汇 (<span id="vocabTotal">0</span>)
+        <span style="float:right">
+          <button class="btn-sm btn-secondary" onclick="loadVocabAll()" title="刷新词汇列表和复习时间">🔄 刷新</button>
+          <button class="btn-sm btn-secondary" onclick="toggleSelectAll()" id="btnSelectAll">☐ 全选</button>
+          <button class="btn-sm btn-danger" onclick="batchDeleteVocab()">🗑 批量删除</button>
+          <button class="btn-sm btn-secondary" onclick="exportVocabCSV()">📥 导出 CSV</button>
+        </span>
+      </h3>
+      <div id="vocabList" style="max-height:400px;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       Tab 5: History
+       ═══════════════════════════════════════════════════════════ -->
+  <div id="tab-history" class="tab-content">
+    <div class="card">
+      <h3>📋 练习历史
+        <select id="historyFilter" onchange="loadHistory()" style="width:auto;float:right;margin-top:-4px">
+          <option value="">全部</option>
+          <option value="writing">写作</option>
+          <option value="reading">阅读</option>
+          <option value="listening">听力</option>
+          <option value="speaking">口语</option>
+        </select>
+      </h3>
+      <div id="historyTable" style="overflow-x:auto"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Plan Chat FAB & Drawer -->
+<button id="planChatFab" class="plan-chat-fab" onclick="togglePlanChat()" title="与 AI 教练讨论学习计划">💬</button>
+<div id="planChatDrawer" class="plan-chat-drawer" style="display:none">
+  <div class="plan-chat-header">
+    <span>🧠 AI 备考教练</span>
+    <button class="btn-sm btn-secondary" onclick="togglePlanChat()">✕</button>
+  </div>
+  <div class="plan-chat-messages" id="planChatMessages">
+    <div class="chat-msg examiner">
+      <div class="role">🤖 教练</div>
+      你好！我是你的备考教练。我们可以一起讨论和调整学习计划。<br>
+      试试说：<br>• "这周太忙了，能减轻任务吗？"<br>• "我想多练写作，加一些 Task 2 练习"<br>• "我听力比较弱，有什么建议？"
+    </div>
+  </div>
+  <div class="plan-chat-input-row">
+    <input type="text" id="planChatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter')sendPlanChat()">
+    <button class="btn-primary btn-sm" onclick="sendPlanChat()">发送</button>
+  </div>
+</div>
+
+<!-- Add Task Modal -->
+<div id="addTaskModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center" onclick="if(event.target===this)closeAddTaskModal()">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:460px;width:95%">
+    <h3 style="margin-bottom:16px">📋 <span id="addTaskTitle">添加任务</span></h3>
+    <div class="form-group"><label>科目</label>
+      <select id="addTaskSkill">
+        <option value="writing">✍️ 写作</option>
+        <option value="reading">📖 阅读</option>
+        <option value="listening">🎧 听力</option>
+        <option value="speaking">🗣 口语</option>
+        <option value="vocab">📝 词汇</option>
+      </select>
+    </div>
+    <div class="form-group"><label>任务描述</label>
+      <input type="text" id="addTaskDesc" placeholder="如：写1篇 Task 2 教育类作文，限时40分钟">
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label>日期</label><input type="date" id="addTaskDate"></div>
+      <div class="form-group"><label>预计时间 (分钟)</label><input type="number" id="addTaskMins" value="30" min="5" max="240"></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn-secondary" onclick="closeAddTaskModal()">取消</button>
+      <button class="btn-primary" onclick="submitAddTask()" id="btnSubmitTask">💾 保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Calendar Modal -->
+<div id="calendarModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center" onclick="if(event.target===this)closeCalendarPreview()">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:500px;width:95%">
+    <h3 style="margin-bottom:12px">📅 备考日历</h3>
+    <div id="calendarContent"></div>
+    <button class="btn-secondary btn-sm" onclick="closeCalendarPreview()" style="margin-top:12px">关闭</button>
+  </div>
+</div>
+
+
+<!-- History Detail Modal -->
+<div id="historyModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center" onclick="if(event.target===this)closeHistoryModal()">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:700px;width:95%;max-height:85vh;overflow-y:auto" id="historyModalContent"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+   JavaScript
+   ═══════════════════════════════════════════════════════════════ -->
+<script>
+// ── Tab Navigation ───────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'dashboard') loadDashboard();
+    if (btn.dataset.tab === 'plan') { loadPlan(); loadConfigToForm(); }
+    if (btn.dataset.tab === 'vocab') { loadVocabAll(); loadVocabPacks(); }
+    if (btn.dataset.tab === 'history') loadHistory();
+  });
+});
+
+// Sub-tabs
+document.querySelectorAll('.sub-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const parent = btn.parentElement;
+    parent.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tabContent = parent.parentElement;
+    tabContent.querySelectorAll('.sub-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('sub-' + btn.dataset.sub).classList.add('active');
+  });
+});
+
+// ── API Helper ────────────────────────────────────────────────
+async function api(url, opts = {}) {
+  try {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || res.statusText);
+    }
+    return await res.json();
+  } catch (e) {
+    console.error('API error:', e);
+    return { error: e.message };
+  }
+}
+
+// ── UI Helpers ─────────────────────────────────────────────────
+let _toastId = 0;
+function showToast(msg, type='success') {
+  // Remove previous toasts to prevent stacking
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className='toast '+type; t.textContent=msg;
+  document.body.appendChild(t);
+  const id = ++_toastId;
+  setTimeout(() => { if (id === _toastId) t.remove(); }, 3000);
+}
+function setLoading(el, loading, text='') {
+  if (loading) { el._origText=el.textContent; el.disabled=true; el.innerHTML='<span class="spinner"></span>'+text; }
+  else { el.disabled=false; el.textContent=el._origText||el.textContent; }
+}
+
+// ── Init ──────────────────────────────────────────────────────
+let speakingExamActive = false, speakingHistory = [];
+
+async function init() {
+  const status = await api('/api/status');
+  document.getElementById('stAI').innerHTML = status.ai_available ? `🤖 AI 已连接` : '🤖 AI 未连接';
+  if (!status.ai_available) {
+    document.getElementById('stAI').style.color = 'var(--red)';
+  }
+  // Easter eggs
+  showGreeting();
+  loadDashboard();
+}
+init();
+
+// ═══════════════════════════════════════════════════════════════
+// Easter Eggs 🎁
+// ═══════════════════════════════════════════════════════════════
+
+// ── #1: Daily Greeting ────────────────────────────────────────
+const GREETINGS = {
+  morning: [
+    "早上好！选一项任务开始吧。",
+    "今天先复习昨天的词汇吧。",
+    "准备好做一篇阅读了吗？",
+    "先完成一个小目标。",
+  ],
+  afternoon: [
+    "下午好！来一组听力练习吧。",
+    "今天的词汇复习完成了吗？",
+    "记得起身休息一下。",
+  ],
+  evening: [
+    "晚上好，回顾今天的学习吧。",
+    "夜深了，注意休息。",
+    "睡前再看看今天的错题吧。",
+  ],
+};
+
+function showGreeting() {
+  const hour = new Date().getHours();
+  let pool, cls;
+  if (hour >= 6 && hour < 12) { pool = GREETINGS.morning; cls = 'morning'; }
+  else if (hour >= 12 && hour < 18) { pool = GREETINGS.afternoon; cls = ''; }
+  else { pool = GREETINGS.evening; cls = 'evening'; }
+  const msg = pool[Math.floor(Math.random() * pool.length)];
+  const area = document.getElementById('greetingBannerArea');
+  if (!area) return;
+  area.innerHTML = `<div class="greeting-banner ${cls}" id="greetingBanner">${msg}</div>`;
+  // Auto-dismiss after 6 seconds
+  setTimeout(() => {
+    const banner = document.getElementById('greetingBanner');
+    if (banner) { banner.style.animation = 'greetingFadeOut .6s ease forwards';
+    setTimeout(() => { if (banner.parentNode) banner.remove(); }, 600); }
+  }, 6000);
+}
+
+// ── #2: Streak Milestones ─────────────────────────────────────
+const STREAK_MILESTONES = {
+  3: "已坚持学习 3 天！",
+  7: "已坚持学习 7 天！",
+  14: "已坚持学习 14 天！",
+  30: "已坚持学习 30 天！",
+};
+let _shownStreaks = {}; // track shown milestones to avoid repeats
+
+function checkStreakMilestone(streak) {
+  const msg = STREAK_MILESTONES[streak];
+  if (!msg || _shownStreaks[streak]) return '';
+  _shownStreaks[streak] = true;
+  return `<div class="streak-card">${msg}</div>`;
+}
+
+// ── #3: Exam Countdown ────────────────────────────────────────
+function showCountdownHint(daysLeft, examDate) {
+  if (!examDate || daysLeft === null || daysLeft === undefined) return '';
+  let msg, cls = '';
+  if (daysLeft === 0) {
+    msg = `今天考试，放松心态！`;
+    cls = 'today';
+  } else if (daysLeft < 0) {
+    msg = `考试已结束，记得复盘。`;
+    cls = '';
+  } else if (daysLeft <= 7) {
+    msg = `最后 ${daysLeft} 天，优先复习错题。`;
+    cls = 'urgent';
+  } else if (daysLeft <= 30) {
+    msg = `还有 ${daysLeft} 天，保持节奏。`;
+    cls = '';
+  } else {
+    msg = `距离考试还有 ${daysLeft} 天。`;
+    cls = '';
+  }
+  return `<div class="countdown-hint ${cls}">${msg}</div>`;
+}
+
+
+// ── #7: Achievement System ────────────────────────────────────
+// Achievement definitions: {key, icon, name, desc, hint(locked), hidden?}
+const ACHIEVEMENTS = [
+  { key:'first_write', icon:'🏅', name:'初出茅庐', desc:'第一次提交写作 AI 评分', hint:'提交一篇作文给 AI 评分即可解锁' },
+  { key:'vocab_100', icon:'📚', name:'词汇大师', desc:'词汇库达到 100 词', hint:'积累 100 个词汇即可解锁' },
+  { key:'streak_7', icon:'🔥', name:'全勤一周', desc:'连续 7 天有练习记录', hint:'连续打卡 7 天即可解锁' },
+  { key:'all_skills', icon:'🌟', name:'全能选手', desc:'听说读写四个科目都练习过', hint:'完成全部四个科目的练习即可解锁' },
+  { key:'vocab_500', icon:'📚📚', name:'词汇王者', desc:'词汇库突破 500 词', hint:'???', hidden:true },
+  { key:'streak_30', icon:'🔥🔥', name:'月度全勤', desc:'连续 30 天打卡不间断', hint:'???', hidden:true },
+  { key:'band_7', icon:'🎯', name:'首破 7 分', desc:'任意科目达到 Band 7.0+', hint:'???', hidden:true },
+  { key:'writing_10', icon:'✍️', name:'笔耕不辍', desc:'累计提交 10 篇写作', hint:'???', hidden:true },
+];
+
+// Load unlocked state from localStorage
+let _unlockedAchievements = {};
+try { _unlockedAchievements = JSON.parse(localStorage.getItem('ielts_achievements') || '{}'); } catch(e) {}
+
+function unlockAchievement(key) {
+  if (_unlockedAchievements[key]) return false;
+  const ach = ACHIEVEMENTS.find(a => a.key === key);
+  if (!ach) return false;
+  _unlockedAchievements[key] = Date.now(); // store unlock time
+  try { localStorage.setItem('ielts_achievements', JSON.stringify(_unlockedAchievements)); } catch(e) {}
+  // Show achievement toast (separate from regular toasts)
+  const toast = document.createElement('div');
+  toast.className = 'ach-toast';
+  toast.innerHTML = `<strong>🏅 成就解锁！</strong> ${ach.icon} ${ach.name} — ${ach.desc} <button onclick="this.parentElement.remove()" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:16px;padding:0 0 0 8px;line-height:1">&times;</button>`;
+  toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:999;animation:slideUp .3s ease;font-size:14px;padding:12px 20px;background:linear-gradient(135deg,#1a1145,#2d1a3a);border:1px solid var(--purple);border-radius:10px;max-width:90vw;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,0.4)';
+  toast.addEventListener('click', function(e) { if (e.target.tagName !== 'BUTTON') this.remove(); });
+  document.body.appendChild(toast);
+  setTimeout(() => { if (toast.parentNode) { toast.style.animation = 'greetingFadeOut .4s ease forwards'; setTimeout(() => { if (toast.parentNode) toast.remove(); }, 400); } }, 4000);
+  renderAchievements();
+  return true;
+}
+
+function renderAchievements() {
+  const grid = document.getElementById('achievementGrid');
+  const summary = document.getElementById('achSummary');
+  if (!grid) return;
+  const unlockedCount = ACHIEVEMENTS.filter(a => _unlockedAchievements[a.key]).length;
+  const totalVisible = ACHIEVEMENTS.filter(a => !a.hidden || _unlockedAchievements[a.key]).length;
+  summary.textContent = `(${unlockedCount}/${totalVisible})`;
+
+  grid.innerHTML = ACHIEVEMENTS.map(a => {
+    const unlocked = !!_unlockedAchievements[a.key];
+    // Hidden achievements only show when unlocked
+    if (a.hidden && !unlocked) return '';
+    const cls = unlocked ? 'unlocked' : 'locked';
+    const hint = unlocked ? a.desc : (a.hint || a.desc);
+    return `<div class="ach-item ${cls}">
+      <div class="ach-icon">${unlocked ? a.icon : '🔒'}</div>
+      <div class="ach-info">
+        <div class="ach-name">${unlocked ? a.name : '???'}</div>
+        <div class="ach-desc">${hint}</div>
+        ${unlocked ? `<div class="ach-desc" style="font-size:10px;color:var(--purple)">解锁于 ${new Date(_unlockedAchievements[a.key]).toLocaleDateString('zh-CN')}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<p style="color:var(--text2);font-size:12px;grid-column:1/-1">还没有解锁任何成就，快去练习吧！</p>';
+}
+
+async function checkAchievements(data) {
+  let changed = false;
+  // Check visible achievements
+  if ((data.writing_history?.length || 0) > 0) {
+    if (unlockAchievement('first_write')) changed = true;
+  }
+  if ((data.vocab_total || 0) >= 100) {
+    if (unlockAchievement('vocab_100')) changed = true;
+  }
+  if ((data.vocab_total || 0) >= 500) {
+    if (unlockAchievement('vocab_500')) changed = true;
+  }
+  if ((data.streak || 0) >= 7) {
+    if (unlockAchievement('streak_7')) changed = true;
+  }
+  if ((data.streak || 0) >= 30) {
+    if (unlockAchievement('streak_30')) changed = true;
+  }
+  // All 4 skills
+  const skillsPracticed = new Set();
+  ['listening','reading','writing','speaking'].forEach(sk => { if (data[sk] > 0) skillsPracticed.add(sk); });
+  if (data.trends) {
+    for (const [sk, pts] of Object.entries(data.trends)) {
+      if (pts.length > 0) skillsPracticed.add(sk);
+    }
+  }
+  if (skillsPracticed.size >= 4) {
+    if (unlockAchievement('all_skills')) changed = true;
+  }
+  // Writing count
+  if ((data.writing_history?.length || 0) >= 10) {
+    if (unlockAchievement('writing_10')) changed = true;
+  }
+  // Band 7 check
+  const allBands = [data.listening, data.reading, data.writing, data.speaking].filter(b => b >= 7);
+  const hasRecent7 = data.writing_history?.some(w => (w.tr+w.cc+w.lr+w.gra)/4 >= 7);
+  if (allBands.length > 0 || hasRecent7) {
+    if (unlockAchievement('band_7')) changed = true;
+  }
+
+  if (changed) renderAchievements();
+  return changed;
+}
+
+// ── Calendar ──────────────────────────────────────────────────
+async function showCalendarPreview() {
+  const modal = document.getElementById('calendarModal');
+  const content = document.getElementById('calendarContent');
+  modal.style.display = 'flex';
+  content.innerHTML = '<p style="text-align:center;color:var(--text2)">⏳ 加载中...</p>';
+  const cfg = await api('/api/config');
+  const plan = await api('/api/plan/week');
+  const today = new Date();
+  const examDate = cfg.exam_date ? new Date(cfg.exam_date) : null;
+  const daysLeft = examDate ? Math.ceil((examDate - today) / 86400000) : null;
+
+  // Build calendar grid for next 28 days
+  let html = '';
+  if (examDate) {
+    html += `<p style="margin-bottom:12px">考试日期: <strong>${cfg.exam_date}</strong> | 剩余: <strong>${daysLeft} 天</strong> | 目标: <strong>${cfg.target_score||'?'}</strong></p>`;
+  }
+  html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px;text-align:center">';
+  const dayNames = ['日','一','二','三','四','五','六'];
+  html += dayNames.map(d=>`<div style="color:var(--text2);padding:4px">${d}</div>`).join('');
+
+  const startDay = new Date(today);
+  startDay.setDate(startDay.getDate() - startDay.getDay()); // Start from Sunday
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(startDay);
+    d.setDate(d.getDate() + i);
+    const ds = d.toISOString().slice(0,10);
+    const isToday = ds === today.toISOString().slice(0,10);
+    const isExam = examDate && ds === examDate.toISOString().slice(0,10);
+    // Find tasks for this day
+    const tasks = plan.filter(p => p.date === ds);
+    const hasTask = tasks.length > 0;
+    let bg = isToday ? 'var(--accent)' : isExam ? 'var(--red)' : hasTask ? 'var(--surface2)' : 'transparent';
+    let color = isToday ? '#000' : isExam ? '#fff' : 'var(--text)';
+    let title = ds;
+    if (hasTask) title += '\n' + tasks.map(t=>t.task).join('\n');
+    html += `<div title="${title}" style="padding:4px;background:${bg};color:${color};border-radius:4px;cursor:default;border:1px solid ${hasTask?'var(--border)':'transparent'}">
+      ${d.getDate()}${hasTask?'<div style="width:5px;height:5px;background:var(--green);border-radius:50%;margin:2px auto 0"></div>':''}
+    </div>`;
+  }
+  html += '</div>';
+  if (plan.length > 0) {
+    html += `<details style="margin-top:12px"><summary>本周任务 (${plan.length}项)</summary>`;
+    html += plan.map(p=>`<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)"><strong>${p.date}</strong> ${p.skill} — ${p.task} <span style="color:var(--text2)">${p.estimated_min}min</span></div>`).join('');
+    html += '</details>';
+  }
+  content.innerHTML = html;
+}
+
+function closeCalendarPreview() {
+  document.getElementById('calendarModal').style.display = 'none';
+}
+
+// ── Dashboard ─────────────────────────────────────────────────
+let radarChart = null, trendChart = null;
+
+async function loadDashboard() {
+  const d = await api('/api/dashboard');
+  if (d.error) return;
+
+  // Header stats
+  const days = d.days_left || 0;
+  document.getElementById('stDays').textContent = '📅 ' + (d.exam_date ? `${days}天` : '未设定');
+  document.getElementById('stTarget').textContent = '🎯 ' + (d.target_score || '未设定');
+  document.getElementById('stStreak').textContent = '🔥 ' + (d.streak || 0) + '天';
+
+  // Stat cards
+  const scores = [
+    { label: '听力', value: d.listening || '-', cls: 'yellow' },
+    { label: '阅读', value: d.reading || '-', cls: 'accent' },
+    { label: '写作', value: d.writing || '-', cls: 'green' },
+    { label: '口语', value: d.speaking || '-', cls: 'purple' },
+    { label: '总分', value: d.overall_band || '-', cls: 'accent' },
+    { label: '词汇', value: d.vocab_total, cls: 'purple', suffix: '词' },
+    { label: '待复习', value: d.vocab_due, cls: 'red', suffix: '词' },
+    { label: '打卡', value: d.streak, cls: 'green', suffix: '天' },
+  ];
+  document.getElementById('statCards').innerHTML = scores.map(s =>
+    `<div class="stat-card ${s.cls}"><div class="value">${s.value}${s.suffix||''}</div><div class="label">${s.label}</div></div>`
+  ).join('');
+
+  // Easter eggs: countdown + streak (in separate area, don't touch greeting banner)
+  const countdownHtml = showCountdownHint(d.days_left, d.exam_date);
+  const streakHtml = checkStreakMilestone(d.streak);
+  document.getElementById('countdownArea').innerHTML = countdownHtml + streakHtml;
+
+  // Check achievements
+  checkAchievements(d);
+  renderAchievements();
+
+  // Radar chart
+  const ctx1 = document.getElementById('radarChart').getContext('2d');
+  if (radarChart) radarChart.destroy();
+  const target = d.target_score || 6.5;
+  radarChart = new Chart(ctx1, {
+    type: 'radar',
+    data: {
+      labels: ['听力', '阅读', '写作', '口语'],
+      datasets: [
+        { label: '当前', data: [d.listening||0, d.reading||0, d.writing||0, d.speaking||0], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)' },
+        { label: '目标', data: [target, target, target, target], borderColor: '#c084fc', backgroundColor: 'rgba(192,132,252,0.05)', borderDash: [5,5] },
+      ],
+    },
+    options: {
+      responsive: true,
+      scales: { r: { min: 0, max: 9, ticks: { stepSize: 1, color: '#94a3b8' }, grid: { color: '#1e2d3d' }, pointLabels: { color: '#e2e8f0' } } },
+      plugins: { legend: { labels: { color: '#94a3b8' } } },
+    },
+  });
+
+  // Trend chart
+  const ctx2 = document.getElementById('trendChart').getContext('2d');
+  if (trendChart) trendChart.destroy();
+  const colors = { writing: '#4ade80', reading: '#38bdf8', listening: '#fbbf24', speaking: '#c084fc' };
+  const datasets = Object.entries(d.trends || {}).filter(([_,v]) => v.length > 0).map(([skill, data]) => ({
+    label: skill, data: data.map(p => ({ x: p.date, y: p.score })),
+    borderColor: colors[skill], backgroundColor: 'transparent', tension: 0.3,
+  }));
+  trendChart = new Chart(ctx2, {
+    type: 'line',
+    data: { datasets },
+    options: {
+      responsive: true,
+      scales: { y: { min: 0, max: 9, ticks: { stepSize: 0.5, color: '#94a3b8' }, grid: { color: '#1e2d3d' } }, x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e2d3d' } } },
+      plugins: { legend: { labels: { color: '#94a3b8' } } },
+    },
+  });
+
+  // Coach observations
+  const weaknesses = d.weaknesses || [];
+  const strategies = d.strategies || [];
+  if (weaknesses.length > 0 || strategies.length > 0) {
+    document.getElementById('coachCard').style.display = '';
+    let html = '';
+    if (weaknesses.length > 0) {
+      html += '<div style="margin-bottom:8px">⚠️ <strong>近期弱项：</strong>' + weaknesses.map(m => m.content).join(' | ') + '</div>';
+    }
+    if (strategies.length > 0) {
+      html += '<div>💡 <strong>已有策略：</strong>' + strategies.map(m => m.content).join(' | ') + '</div>';
+    }
+    document.getElementById('coachObs').innerHTML = html;
+  } else {
+    document.getElementById('coachCard').style.display = 'none';
+  }
+
+  // Today tasks (editable like vocab)
+  const tasks = d.today_plan || [];
+  if (tasks.length > 0) {
+    document.getElementById('todayProgress').textContent = `(${d.plan_done}/${d.plan_total} 完成)`;
+    document.getElementById('todayTasks').innerHTML = `
+      <table style="width:100%">
+        <tbody>${tasks.map(t => `
+          <tr id="today-row-${t.id}" class="${t.completed?'done':''}">
+            <td style="width:24px"><input type="checkbox" class="today-check" ${t.completed?'checked':''} onchange="togglePlan(${t.id}, this.checked)"></td>
+            <td style="width:70px"><span class="skill-tag ${t.skill}">${t.skill}</span></td>
+            <td><span class="inline-edit" data-today-id="${t.id}" data-field="task">${t.task}</span></td>
+            <td style="width:50px;text-align:right;font-size:12px;color:var(--text2)"><span class="inline-edit" data-today-id="${t.id}" data-field="estimated_min">${t.estimated_min}min</span></td>
+            <td style="width:24px"><button class="btn-sm btn-danger" onclick="deletePlan(${t.id});setTimeout(loadDashboard,300)" title="删除">×</button></td>
+          </tr>
+        `).join('')}</tbody>
+      </table>`;
+    // Inline edit for today tasks
+    document.querySelectorAll('#todayTasks .inline-edit').forEach(span => {
+      span.addEventListener('click', function() { startTodayInlineEdit(this); });
+    });
+  } else {
+    document.getElementById('todayTasks').innerHTML = '<p style="color:var(--text2)">还没有今日任务，去「学习计划」页创建或生成。</p>';
+  }
+
+  // Diagnostic summary — only show if previously loaded, else show generate button
+  loadDiagnosis();
+
+  // Errors
+  const errors = d.top_errors || [];
+  if (errors.length > 0) {
+    document.getElementById('errorCard').style.display = '';
+    document.getElementById('topErrors').innerHTML = errors.map(e =>
+      `<span class="tag">${e.skill}: ${e.tag} (${e.count}次)</span>`
+    ).join('');
+  }
+}
+
+// ── Plan ─────────────────────────────────────────────────────
+async function loadConfigToForm() {
+  const cfg = await api('/api/config');
+  if (!cfg || cfg.error) return;
+  if (cfg.target_score) document.getElementById('cfgTarget').value = cfg.target_score;
+  if (cfg.exam_date) document.getElementById('cfgDate').value = cfg.exam_date;
+  if (cfg.daily_hours && cfg.daily_hours !== 3) document.getElementById('cfgHours').value = cfg.daily_hours;
+  if (cfg.listening) document.getElementById('cfgL').value = cfg.listening;
+  if (cfg.reading) document.getElementById('cfgR').value = cfg.reading;
+  if (cfg.writing) document.getElementById('cfgW').value = cfg.writing;
+  if (cfg.speaking) document.getElementById('cfgS').value = cfg.speaking;
+}
+
+async function saveConfig() {
+  const data = {
+    target_score: parseFloat(document.getElementById('cfgTarget').value) || undefined,
+    exam_date: document.getElementById('cfgDate').value || undefined,
+    daily_hours: parseFloat(document.getElementById('cfgHours').value) || undefined,
+    listening: parseFloat(document.getElementById('cfgL').value) || undefined,
+    reading: parseFloat(document.getElementById('cfgR').value) || undefined,
+    writing: parseFloat(document.getElementById('cfgW').value) || undefined,
+    speaking: parseFloat(document.getElementById('cfgS').value) || undefined,
+  };
+  await api('/api/config', { method: 'POST', body: JSON.stringify(data) });
+  await loadDashboard();
+  alert('✅ 设置已保存');
+}
+
+async function generatePlan() {
+  document.getElementById('btnGenerate').textContent = '⏳ 生成中...';
+  document.getElementById('btnGenerate').disabled = true;
+  const plan = await api('/api/plan/generate', { method: 'POST' });
+  document.getElementById('btnGenerate').textContent = '🤖 AI 生成计划';
+  document.getElementById('btnGenerate').disabled = false;
+
+  if (plan.error) { showToast('AI 生成失败，已使用模板计划', 'error'); }
+  if (plan.warning) { showToast(plan.warning, 'error'); }
+
+  // Show strategy
+  if (plan.strategy) {
+    document.getElementById('strategyCard').style.display = '';
+    document.getElementById('strategyText').textContent = plan.strategy;
+    const phases = plan.phases || [];
+    document.getElementById('phasesList').innerHTML = phases.map(p =>
+      `<div class="card" style="margin-top:8px"><strong>${p.name}</strong> <span style="color:var(--text2)">${p.days}</span><br><span style="color:var(--text2)">${p.focus}</span></div>`
+    ).join('');
+  }
+  loadPlan();
+}
+
+async function loadPlan() {
+  const tasks = await api('/api/plan/week');
+  if (tasks.length === 0) {
+    document.getElementById('planWeekView').innerHTML = '<p style="color:var(--text2);grid-column:1/-1">本周暂无计划。点击「AI 生成计划」或手动添加。</p>';
+    document.getElementById('planList').innerHTML = '<p style="color:var(--text2)">暂无计划。</p>';
+    return;
+  }
+  // Group by day of week
+  const today = new Date();
+  const dayNames = ['周日','周一','周二','周三','周四','周五','周六'];
+  const weekDays = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - d.getDay() + i);
+    weekDays.push(d.toISOString().slice(0,10));
+  }
+
+  // Horizontal day cards
+  let weekHtml = '';
+  const skillIcons = {writing:'✍️',reading:'📖',listening:'🎧',speaking:'🗣',vocab:'📝',review:'🔄'};
+  for (let i = 0; i < 7; i++) {
+    const ds = weekDays[i];
+    const dayTasks = tasks.filter(t => t.date === ds);
+    const isToday = ds === today.toISOString().slice(0,10);
+    const totalMin = dayTasks.reduce((s,t) => s + (t.estimated_min||0), 0);
+    weekHtml += `<div style="background:${isToday?'var(--surface2)':'var(--surface)'};border:1px solid ${isToday?'var(--accent)':'var(--border)'};border-radius:8px;padding:8px;min-width:120px">
+      <div style="font-size:11px;color:${isToday?'var(--accent)':'var(--text2)'};margin-bottom:4px;font-weight:${isToday?'700':'400'}">${dayNames[i]} ${ds.slice(5)}</div>`;
+    if (dayTasks.length === 0) {
+      weekHtml += '<div style="font-size:11px;color:var(--text2);text-align:center;padding:8px">—</div>';
+    } else {
+      dayTasks.forEach(t => {
+        weekHtml += `<div class="plan-item ${t.completed?'done':''}" style="padding:4px 6px;margin-bottom:3px;font-size:11px;border-radius:4px;cursor:pointer" title="${t.task}\n${t.estimated_min}min" onclick="togglePlan(${t.id},${!t.completed})">
+          <span style="color:${t.completed?'var(--green)':'var(--text2)'}">${t.completed?'✓':'○'}</span>
+          <span style="color:var(--accent)">${skillIcons[t.skill]||''}</span>
+          <span style="font-size:10px">${t.task.slice(0,20)}${t.task.length>20?'…':''}</span>
+          <span style="color:var(--text2);font-size:9px;float:right">${t.estimated_min}m</span>
+        </div>`;
+      });
+    }
+    weekHtml += `<div style="font-size:9px;color:var(--text2);text-align:right;margin-top:2px">${totalMin}min</div></div>`;
+  }
+  document.getElementById('planWeekView').innerHTML = weekHtml;
+
+  // List view
+  document.getElementById('planList').innerHTML = tasks.map(t =>
+    `<div class="plan-item ${t.completed?'done':''}">
+      <input type="checkbox" ${t.completed?'checked':''} onchange="togglePlan(${t.id}, this.checked)">
+      <span class="skill-tag ${t.skill}">${t.skill}</span>
+      <span>${t.date}</span>
+      <span>${t.task}</span>
+      <span style="margin-left:auto;font-size:12px;color:var(--text2)">${t.estimated_min}min</span>
+      <button class="btn-sm btn-danger" onclick="deletePlan(${t.id})" title="删除">×</button>
+    </div>`
+  ).join('');
+}
+
+// ── Add Task Modal ──────────────────────────────────────────────
+function openAddTaskModal(presets = {}) {
+  document.getElementById('addTaskTitle').textContent = presets.title || '添加任务';
+  document.getElementById('addTaskSkill').value = presets.skill || 'writing';
+  document.getElementById('addTaskDesc').value = presets.task || '';
+  document.getElementById('addTaskDate').value = presets.date || new Date().toISOString().slice(0,10);
+  document.getElementById('addTaskMins').value = presets.mins || 30;
+  document.getElementById('addTaskModal').style.display = 'flex';
+  document.getElementById('addTaskDesc').focus();
+}
+function closeAddTaskModal() {
+  document.getElementById('addTaskModal').style.display = 'none';
+}
+async function submitAddTask() {
+  const skill = document.getElementById('addTaskSkill').value;
+  const task = document.getElementById('addTaskDesc').value.trim();
+  const date = document.getElementById('addTaskDate').value;
+  const mins = parseInt(document.getElementById('addTaskMins').value) || 30;
+  if (!task) { showToast('请输入任务描述', 'error'); return; }
+  const btn = document.getElementById('btnSubmitTask');
+  btn.disabled = true; btn.textContent = '⏳...';
+  await api('/api/plan', { method: 'POST', body: JSON.stringify({ skill, task, date, estimated_min: mins }) });
+  btn.disabled = false; btn.textContent = '💾 保存';
+  closeAddTaskModal();
+  loadPlan();
+  loadDashboard();
+  showToast('任务已添加', 'success');
+}
+
+function addPlanItem() {
+  openAddTaskModal({ title: '添加计划任务', mins: 40 });
+}
+function addTodayTask() {
+  openAddTaskModal({ title: '添加今日任务', date: new Date().toISOString().slice(0,10) });
+}
+
+async function togglePlan(id, completed) {
+  await api('/api/plan/' + id + '/toggle', { method: 'POST', body: JSON.stringify({ completed }) });
+  loadDashboard();
+}
+
+async function deletePlan(id) {
+  if (!confirm('删除这个任务？')) return;
+  await api('/api/plan/' + id, { method: 'DELETE' });
+  loadPlan();
+  loadDashboard();
+}
+
+// ── Today Tasks (editable) ─────────────────────────────────────
+
+function batchToggleToday() {
+  const checks = document.querySelectorAll('#todayTasks .today-check');
+  const allChecked = [...checks].every(c => c.checked);
+  checks.forEach(c => {
+    c.checked = !allChecked;
+    const row = c.closest('tr');
+    const id = row?.id?.replace('today-row-', '');
+    if (id) togglePlan(parseInt(id), c.checked);
+  });
+}
+
+async function batchDeleteToday() {
+  const checked = [...document.querySelectorAll('#todayTasks .today-check:checked')];
+  if (checked.length === 0) { showToast('请先勾选要删除的任务', 'error'); return; }
+  if (!confirm(`确定删除 ${checked.length} 个任务？`)) return;
+  for (const c of checked) {
+    const row = c.closest('tr');
+    const id = row?.id?.replace('today-row-', '');
+    if (id) await api('/api/plan/' + id, { method: 'DELETE' });
+  }
+  loadDashboard();
+  loadPlan();
+  showToast(`已删除 ${checked.length} 个任务`, 'success');
+}
+
+async function startTodayInlineEdit(span) {
+  if (span.querySelector('input')) return;
+  const id = span.dataset.todayId;
+  const field = span.dataset.field;
+  const oldVal = span.textContent.replace('min','').trim();
+  const input = document.createElement('input');
+  input.value = field === 'estimated_min' ? (parseInt(oldVal) || 30) : oldVal;
+  input.style.cssText = 'width:100%;padding:2px 4px;font-size:inherit;background:var(--surface2);border:1px solid var(--accent);border-radius:4px;color:var(--text)';
+  span.textContent = '';
+  span.appendChild(input);
+  input.focus();
+  const save = async () => {
+    const newVal = input.value.trim();
+    const payload = { id: parseInt(id) };
+    if (field === 'task') payload.task = newVal;
+    else if (field === 'estimated_min') payload.estimated_min = parseInt(newVal) || 30;
+    span.textContent = field === 'estimated_min' ? (payload.estimated_min + 'min') : (newVal || oldVal);
+    await api('/api/plan/' + id + '/edit', { method: 'POST', body: JSON.stringify(payload) });
+  };
+  input.onblur = save;
+  input.onkeydown = (e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { span.textContent = oldVal + (field === 'estimated_min'?'min':''); } };
+}
+
+// ── Practice: Writing ─────────────────────────────────────────
+let _scoringBusy = false;
+async function scoreWriting() {
+  if (_scoringBusy) return;
+  const topic = document.getElementById('wTopic').value.trim();
+  const essay = document.getElementById('wEssay').value.trim();
+  if (!topic || !essay) { alert('请填写题目和作文内容'); return; }
+
+  _scoringBusy = true;
+  const btn = document.getElementById('btnScoreWriting');
+  btn.textContent = '⏳ AI 正在评分...';
+  btn.disabled = true;
+
+  const result = await api('/api/writing/score', {
+    method: 'POST',
+    body: JSON.stringify({
+      task_type: document.getElementById('wTask').value,
+      topic, essay,
+    }),
+  });
+
+  _scoringBusy = false;
+  btn.textContent = '🤖 AI 评分';
+  btn.disabled = false;
+
+  if (result.ai_unavailable) {
+    document.getElementById('writingResult').innerHTML = `<p style="color:var(--red)">❌ ${result.tr_comment}</p>`;
+    return;
+  }
+  if (result.error) {
+    document.getElementById('writingResult').innerHTML = `<p style="color:var(--red)">❌ ${result.error}</p>`;
+    return;
+  }
+
+  const dims = [
+    { key: 'tr', label: 'TR', name: 'Task Response 任务回应', tip: '是否完整回答了题目的每个部分？立场是否从头到尾一致？论点有没有具体展开？（漏答→自动5分）', color: 'var(--red)' },
+    { key: 'cc', label: 'CC', name: 'Coherence & Cohesion 连贯与衔接', tip: '段落间有没有逻辑递进？连接词用得自然吗？（However/Moreover堆砌=机械感）每段只说一件事？', color: 'var(--yellow)' },
+    { key: 'lr', label: 'LR', name: 'Lexical Resource 词汇丰富度', tip: '同一个词重复超过3次了吗？有没有用同义替换？搭配对不对？（make decision ✓ / do decision ✗）拼写错误？', color: 'var(--accent)' },
+    { key: 'gra', label: 'GRA', name: 'Grammatical Range 语法多样性', tip: '全是简单句？需要定语从句、条件句、被动句。主谓一致吗？时态一致吗？冠词用对了吗？', color: 'var(--purple)' },
+  ];
+
+  document.getElementById('writingResult').innerHTML = `
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="font-size:42px;font-weight:800;color:var(--accent)">${result.total}</div>
+      <div style="color:var(--text2)">总分 (Band)</div>
+    </div>
+    <div class="score-bar">
+      ${dims.map(d => `
+        <div class="score-dim" title="${d.name}&#10;&#10;${d.tip}" style="cursor:help">
+          <div class="bar"><div class="bar-fill" style="width:${result[d.key]/9*100}%;background:${d.color}"></div></div>
+          <div class="dim-label">${d.label} <span style="font-size:9px;color:var(--text2)">ⓘ</span></div>
+          <div class="dim-value">${result[d.key]}</div>
+          <div style="font-size:11px;color:var(--text2)">${result[d.key+'_comment']||''}</div>
+        </div>
+      `).join('')}
+    </div>
+    ${result.sentence_feedback ? `<div class="card" style="margin-top:12px"><h3>🔍 逐句反馈</h3><p style="font-size:13px;white-space:pre-wrap">${result.sentence_feedback}</p></div>` : ''}
+    ${result.rewrite_example ? `<div class="card" style="margin-top:12px"><h3>✏️ 改写示例</h3><p style="font-size:13px;white-space:pre-wrap">${result.rewrite_example}</p></div>` : ''}
+    ${result.priority && result.priority.length > 0 ? `<div style="margin-top:8px;font-size:13px;color:var(--text2)">📌 提分优先级：${result.priority.join(' → ')}</div>` : ''}
+  `;
+  loadDashboard();
+}
+
+// ── Practice: Reading ─────────────────────────────────────────
+async function scoreReading() {
+  const correct = parseInt(document.getElementById('rCorrect').value) || 0;
+  const total = parseInt(document.getElementById('rTotal').value) || 40;
+  const title = document.getElementById('rTitle').value.trim();
+  const errorStr = document.getElementById('rErrors').value.trim();
+  const errorTags = errorStr ? errorStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  const result = await api('/api/reading/score', {
+    method: 'POST',
+    body: JSON.stringify({ correct, total, title, error_tags: errorTags }),
+  });
+
+  let html = `<div style="text-align:center">
+      <div style="font-size:42px;font-weight:800;color:var(--accent)">${result.band}</div>
+      <div style="color:var(--text2)">Band Score</div>
+      <div style="margin-top:8px;color:var(--text2)">${result.correct}/${result.total} 正确 (${result.accuracy}%)</div>
+    </div>`;
+  // AI remediation
+  if (errorTags.length > 0) {
+    const ai = await api('/api/remediation', {method:'POST', body:JSON.stringify({skill:'reading',correct,total,band:result.band,error_tags:errorTags})});
+    if (ai.advice) html += `<div class="feedback-card"><div class="fb-position">💡 ${ai.advice}</div>${ai.drill_suggestion?`<div class="fb-item"><strong>练习建议：</strong>${ai.drill_suggestion}</div>`:''}</div>`;
+  }
+  // Instant feedback
+  const fb = await api('/api/feedback?skill=reading&score_data='+encodeURIComponent(JSON.stringify(result)), {method:'POST'});
+  if (fb && fb.position) html += `<div class="feedback-card"><div class="fb-position">📍 ${fb.position}</div><div class="fb-item"><strong>瓶颈：</strong>${fb.bottleneck||''}</div><div class="fb-item"><strong>下一步：</strong>${fb.next_action||''}</div></div>`;
+
+  document.getElementById('readingResult').innerHTML = html;
+  loadDashboard();
+}
+
+// ── Practice: Listening ───────────────────────────────────────
+async function scoreListening() {
+  const correct = parseInt(document.getElementById('lCorrect').value) || 0;
+  const total = parseInt(document.getElementById('lTotal').value) || 40;
+  const errorStr = document.getElementById('lErrors').value.trim();
+  const errorTags = errorStr ? errorStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  const result = await api('/api/listening/score', {
+    method: 'POST',
+    body: JSON.stringify({ correct, total, error_tags: errorTags }),
+  });
+
+  let html = `<div style="text-align:center">
+      <div style="font-size:42px;font-weight:800;color:var(--accent)">${result.band}</div>
+      <div style="color:var(--text2)">Band Score</div>
+      <div style="margin-top:8px;color:var(--text2)">${result.correct}/${result.total} 正确 (${result.accuracy}%)</div>
+    </div>`;
+  if (errorTags.length > 0) {
+    const ai = await api('/api/remediation', {method:'POST', body:JSON.stringify({skill:'listening',correct,total,band:result.band,error_tags:errorTags})});
+    if (ai.advice) html += `<div class="feedback-card"><div class="fb-position">💡 ${ai.advice}</div>${ai.drill_suggestion?`<div class="fb-item"><strong>练习建议：</strong>${ai.drill_suggestion}</div>`:''}</div>`;
+  }
+  const fb = await api('/api/feedback?skill=listening&score_data='+encodeURIComponent(JSON.stringify(result)), {method:'POST'});
+  if (fb && fb.position) html += `<div class="feedback-card"><div class="fb-position">📍 ${fb.position}</div><div class="fb-item"><strong>瓶颈：</strong>${fb.bottleneck||''}</div><div class="fb-item"><strong>下一步：</strong>${fb.next_action||''}</div></div>`;
+
+  document.getElementById('listeningResult').innerHTML = html;
+  loadDashboard();
+}
+
+// ── Practice: Speaking ────────────────────────────────────────
+// ── Vocabulary ────────────────────────────────────────────────
+async function lookupWord() {
+  const word = document.getElementById('vWord').value.trim();
+  if (!word) return;
+  const status = document.getElementById('lookupStatus');
+  const btn = document.getElementById('btnLookup');
+  status.textContent = '⏳ 查询中...';
+  btn.disabled = true;
+  const r = await api('/api/vocab/lookup?word=' + encodeURIComponent(word));
+  btn.disabled = false;
+  if (r.definition || r.example) {
+    status.textContent = '✅ 已从' + (r.source || '词典') + '获取';
+    status.style.color = 'var(--green)';
+    if (r.definition && !document.getElementById('vDef').value) {
+      document.getElementById('vDef').value = r.definition;
+    }
+    if (r.example && !document.getElementById('vExample').value) {
+      document.getElementById('vExample').value = r.example;
+    }
+  } else if (r.error) {
+    status.textContent = '⚠️ ' + r.error;
+    status.style.color = 'var(--yellow)';
+  } else {
+    status.textContent = '⚠️ 词典未收录，请手动填写';
+    status.style.color = 'var(--yellow)';
+  }
+}
+
+function clearVocabForm() {
+  document.getElementById('vWord').value = '';
+  document.getElementById('vDef').value = '';
+  document.getElementById('vExample').value = '';
+  document.getElementById('vAnchor').value = '';
+  document.getElementById('lookupStatus').textContent = '';
+}
+
+async function addVocab() {
+  const word = document.getElementById('vWord').value.trim();
+  const def = document.getElementById('vDef').value.trim();
+  const example = document.getElementById('vExample').value.trim();
+  const anchor = document.getElementById('vAnchor').value.trim();
+  if (!word) { alert('请输入单词'); return; }
+  const r = await api('/api/vocab', { method: 'POST', body: JSON.stringify({ word, definition: def, example, memory_anchor: anchor }) });
+  if (r.error) { alert(r.error); return; }
+  clearVocabForm();
+  loadVocabAll();
+}
+
+async function loadVocabDue() {
+  const words = await api('/api/vocab/due');
+  document.getElementById('vocabDueCount').textContent = words.length;
+  if (words.length === 0) {
+    document.getElementById('vocabReviewArea').innerHTML = '<p style="color:var(--green)">🎉 暂无到期词汇！</p>';
+    return;
+  }
+  renderVocabCard(words, 0);
+}
+
+let currentVocabBatch = [];
+function renderVocabCard(words, idx) {
+  currentVocabBatch = words;
+  if (idx >= words.length) {
+    document.getElementById('vocabReviewArea').innerHTML = '<p style="color:var(--green)">🎉 本轮复习完成！</p>';
+    loadVocabAll(); // auto-refresh vocab list with updated review times
+    return;
+  }
+  const w = words[idx];
+  document.getElementById('vocabReviewArea').innerHTML = `
+    <div class="vocab-card" onclick="this.classList.toggle('flipped')">
+      <div class="vocab-card-inner">
+        <div class="vocab-card-face vocab-card-front">
+          <div class="word">${w.word}</div>
+          <div class="definition">${w.definition || '(点击翻转查看释义)'}</div>
+        </div>
+        <div class="vocab-card-face vocab-card-back">
+          <div class="definition" style="color:var(--accent)">${w.definition || '无释义'}</div>
+          ${w.example ? `<div class="example">💬 ${w.example}</div>` : ''}
+          ${w.memory_anchor ? `<div class="anchor">🧠 ${w.memory_anchor}</div>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="rating-btns">
+      ${[0,1,2,3,4,5].map(q => `<button onclick="reviewVocab('${w.word}',${q},${idx})" title="质量 ${q}">${q}</button>`).join('')}
+    </div>
+    <p style="text-align:center;font-size:12px;color:var(--text2);margin-top:6px">点击卡片翻转 | 记分：0-2=忘了→明天再来 | 3-5=记住了→进入下一轮</p>
+  `;
+}
+
+async function reviewVocab(word, quality, idx) {
+  await api('/api/vocab/review', { method: 'POST', body: JSON.stringify({ word, quality }) });
+  renderVocabCard(currentVocabBatch, idx + 1);
+}
+
+function startInlineEdit(span) {
+  if (span.querySelector('input')) return; // already editing
+  const word = span.dataset.word;
+  const field = span.dataset.field;
+  const oldVal = span.textContent.replace('点击编辑','').trim();
+  const input = document.createElement('input');
+  input.value = oldVal === '-' ? '' : oldVal;
+  if (field === 'next_review') { input.type = 'date'; input.value = oldVal.match(/\d{4}-\d{2}-\d{2}/)?.[0] || ''; }
+  span.textContent = '';
+  span.appendChild(input);
+  input.focus();
+  input.onblur = () => saveInlineEdit(span, word, field, input.value);
+  input.onkeydown = (e) => { if (e.key==='Enter') saveInlineEdit(span, word, field, input.value); if (e.key==='Escape') cancelInlineEdit(span, oldVal); };
+}
+
+async function saveInlineEdit(span, word, field, value) {
+  const newVal = value.trim();
+  // Get current word data
+  const all = await api('/api/vocab');
+  const w = (all||[]).find(v => v.word === word);
+  if (!w) { cancelInlineEdit(span, ''); return; }
+  const payload = { word, definition: w.definition||'', example: w.example||'', memory_anchor: w.memory_anchor||'' };
+  if (field === 'definition') payload.definition = newVal;
+  else if (field === 'memory_anchor') payload.memory_anchor = newVal;
+  else if (field === 'next_review') {
+    payload.next_review = newVal;
+    w.next_review = newVal;
+  }
+  await api('/api/vocab', { method: 'PUT', body: JSON.stringify(payload) });
+  // Update display in place (no full reload)
+  if (field === 'next_review') {
+    const row = document.getElementById('vocab-row-' + word);
+    const all2 = await api('/api/vocab');
+    const w2 = (all2||[]).find(v => v.word === word);
+    span.textContent = (w2?.next_review||'-') + ' (' + (w2?.interval||0) + '天)';
+  } else {
+    span.textContent = newVal || '-';
+  }
+  span.style.color = field==='memory_anchor' ? 'var(--purple)' : '';
+  span.style.fontSize = field==='memory_anchor' ? '12px' : '';
+  if (!span.textContent || span.textContent === '-') {
+    span.textContent = '点击编辑';
+    span.style.color = '';
+  }
+}
+
+function cancelInlineEdit(span, oldVal) {
+  span.textContent = oldVal || '点击编辑';
+}
+
+async function loadVocabPacks() {
+  const packs = await api('/api/vocab/packs');
+  if (!packs || packs.length === 0) {
+    document.getElementById('packList').innerHTML = '<p style="color:var(--text2)">暂无词包，点击「➕ 创建词包」新建。</p>';
+    return;
+  }
+  document.getElementById('packList').innerHTML = packs.map(p =>
+    `<div class="plan-item" style="gap:6px">
+      <span style="flex:1"><strong>${p.name}</strong> — ${p.description} (${p.count}词)</span>
+      <button class="btn-sm btn-secondary" onclick="previewPack('${p.id}')" title="预览词包词汇">👁 预览</button>
+      <button class="btn-sm btn-primary" onclick="importPack('${p.id}')" id="btn-pack-${p.id}">📥 导入</button>
+      <button class="btn-sm btn-danger" onclick="deletePack('${p.id}')" title="删除词包">🗑</button>
+    </div>`
+  ).join('');
+}
+
+function showCreatePackForm() {
+  document.getElementById('createPackForm').style.display = 'block';
+  document.getElementById('createPackResult').innerHTML = '';
+}
+
+async function createPack() {
+  const topic_name = document.getElementById('newPackName').value.trim();
+  const seed_words = document.getElementById('newPackSeeds').value.trim();
+  if (!topic_name) { showToast('请输入话题名称', 'error'); return; }
+  if (!seed_words) { showToast('请至少输入一个种子词汇', 'error'); return; }
+  const band_level = document.getElementById('newPackBand').value;
+  const description = document.getElementById('newPackDesc').value.trim();
+  const btn = document.getElementById('btnCreatePack');
+  btn.disabled = true; btn.textContent = '⏳ AI 生成中...';
+  const r = await api('/api/vocab/packs/create', {method:'POST', body:JSON.stringify({topic_name, seed_words, band_level, description})});
+  btn.disabled = false; btn.textContent = '🤖 AI 生成词包';
+  if (r.error) { showToast(r.error, 'error'); return; }
+  document.getElementById('createPackResult').innerHTML = `<div class="feedback-card"><div class="fb-position">✅ 已创建词包「${r.name}」(${r.count}词)</div></div>`;
+  document.getElementById('createPackForm').style.display = 'none';
+  document.getElementById('newPackName').value = '';
+  document.getElementById('newPackSeeds').value = '';
+  document.getElementById('newPackDesc').value = '';
+  loadVocabPacks();
+  showToast(`词包「${r.name}」已创建`, 'success');
+}
+
+async function previewPack(packId) {
+  const pack = await api('/api/vocab/packs/' + packId);
+  if (pack.error) { showToast(pack.error, 'error'); return; }
+  document.getElementById('packPreviewTitle').textContent = pack.name;
+  document.getElementById('packPreviewDesc').textContent = pack.description + ' | ' + pack.count + ' 词';
+  document.getElementById('packPreviewWords').innerHTML = (pack.words||[]).map(w =>
+    `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <strong>${w.word}</strong> — ${w.definition||'<span style="color:var(--text2)">暂无释义</span>'}
+      ${w.example ? `<div style="font-size:12px;color:var(--text2);font-style:italic">💬 ${w.example}</div>` : ''}
+    </div>`
+  ).join('') || '<p style="color:var(--text2)">此词包为空</p>';
+  document.getElementById('packPreviewOverlay').style.display = 'flex';
+}
+
+function closePackPreview() {
+  document.getElementById('packPreviewOverlay').style.display = 'none';
+}
+
+async function deletePack(packId) {
+  if (!confirm(`确定删除这个词包吗？已导入到个人词汇库的词不会被删除。`)) return;
+  const r = await api('/api/vocab/packs/' + packId, {method:'DELETE'});
+  if (r.error) { showToast(r.error, 'error'); return; }
+  showToast(`词包「${r.name}」已删除`, 'success');
+  loadVocabPacks();
+}
+
+async function extractVocabFromText() {
+  const text = document.getElementById('extractText').value.trim();
+  if (!text) { showToast('请先粘贴范文', 'error'); return; }
+  const topic = document.getElementById('extractTopic').value.trim();
+  const btn = document.getElementById('btnExtract');
+  btn.disabled = true; btn.textContent = '⏳ AI 分析中...';
+  const r = await api('/api/vocab/extract-from-text', {method:'POST', body:JSON.stringify({text, topic})});
+  btn.disabled = false; btn.textContent = '🤖 AI 提取词汇';
+  if (r.error) { showToast(r.error, 'error'); return; }
+  document.getElementById('extractResult').innerHTML = `
+    <div class="feedback-card">
+      <div class="fb-position">✅ 已导入 ${r.imported} 词 | 话题: ${r.topic_name||'无'}${r.skipped>0?' | 跳过'+r.skipped+'词（已存在）':''}</div>
+      ${(r.words||[]).slice(0,10).map(w => `<span class="tag">${w.word} — ${w.definition||''}</span>`).join(' ')}
+      ${(r.words||[]).length > 10 ? `<div style="font-size:12px;color:var(--text2);margin-top:4px">等共 ${r.words.length} 词</div>` : ''}
+    </div>`;
+  loadVocabAll();
+  // Clear the textarea
+  document.getElementById('extractText').value = '';
+  document.getElementById('extractTopic').value = '';
+  showToast(`已提取 ${r.imported} 个词汇`, 'success');
+}
+
+async function importPack(packId) {
+  const btn = document.getElementById('btn-pack-' + packId);
+  btn.disabled = true; btn.textContent = '⏳ 导入中...';
+  const r = await api('/api/vocab/packs/' + packId, {method:'POST'});
+  btn.disabled = false; btn.textContent = '📥 一键导入';
+  if (r.error) { showToast('导入失败: '+r.error, 'error'); return; }
+  showToast(`✅ 已导入 ${r.imported} 词${r.skipped>0?'，'+r.skipped+'词已跳过':''}`, 'success');
+  loadVocabAll();
+}
+
+async function deleteVocab(word) {
+  if (!confirm(`确定删除 "${word}" 吗？`)) return;
+  await api('/api/vocab/' + encodeURIComponent(word), {method:'DELETE'});
+  loadVocabAll();
+  showToast(`已删除 "${word}"`, 'success');
+}
+
+function getSelectedWords() {
+  return [...document.querySelectorAll('.vocab-check:checked')].map(c => c.value);
+}
+
+function updateSelectAllBtn() {
+  const total = document.querySelectorAll('.vocab-check').length;
+  const checked = getSelectedWords().length;
+  const btn = document.getElementById('btnSelectAll');
+  btn.textContent = checked === total ? '☑ 取消全选' : `☐ 全选 (${checked})`;
+}
+
+function toggleSelectAll(force) {
+  const checks = document.querySelectorAll('.vocab-check');
+  const allChecked = getSelectedWords().length === checks.length;
+  checks.forEach(c => c.checked = force !== undefined ? force : !allChecked);
+  updateSelectAllBtn();
+}
+
+async function batchDeleteVocab() {
+  const words = getSelectedWords();
+  if (words.length === 0) { showToast('请先勾选要删除的词汇', 'error'); return; }
+  if (!confirm(`确定删除 ${words.length} 个词汇吗？此操作不可撤销。`)) return;
+  let deleted = 0;
+  for (const w of words) {
+    await api('/api/vocab/' + encodeURIComponent(w), {method:'DELETE'});
+    deleted++;
+  }
+  loadVocabAll();
+  showToast(`已删除 ${deleted} 个词汇`, 'success');
+}
+
+function exportVocabCSV() {
+  // Fetch fresh data for full export
+  api('/api/vocab').then(words => {
+    if (!words || words.length === 0) { showToast('没有词汇可导出', 'error'); return; }
+    let csv = '﻿单词,释义,例句,记忆锚点,下次复习,间隔天数,复习次数\n';
+    words.forEach(w => {
+      csv += [w.word, w.definition||'', (w.example||'').replace(/"/g,'""'), (w.memory_anchor||'').replace(/"/g,'""'), w.next_review||'', w.interval||0, w.repetitions||0].map(v => '"'+v+'"').join(',') + '\n';
+    });
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='ielts-vocab-'+new Date().toISOString().slice(0,10)+'.csv';
+    a.click(); URL.revokeObjectURL(url);
+    showToast(`已导出 ${words.length} 词`, 'success');
+  });
+}
+
+async function loadVocabAll() {
+  const words = await api('/api/vocab');
+  document.getElementById('vocabTotal').textContent = words.length;
+  if (words.length === 0) {
+    document.getElementById('vocabList').innerHTML = '<p style="color:var(--text2)">还没有词汇，添加你的第一个单词吧！</p>';
+    return;
+  }
+  document.getElementById('vocabList').innerHTML = `
+    <table>
+      <thead><tr><th style="width:30px"><input type="checkbox" id="selectAllCheck" onchange="toggleSelectAll(this.checked)"></th><th>单词</th><th>释义</th><th>记忆锚点</th><th>下次复习</th><th>操作</th></tr></thead>
+      <tbody>${words.map((w,i) => `
+        <tr id="vocab-row-${w.word}">
+          <td><input type="checkbox" class="vocab-check" value="${w.word}" onchange="updateSelectAllBtn()"></td>
+          <td><strong>${w.word}</strong></td>
+          <td><span class="inline-edit" data-word="${w.word}" data-field="definition">${w.definition||'点击编辑'}</span></td>
+          <td><span class="inline-edit" data-word="${w.word}" data-field="memory_anchor" style="color:var(--purple);font-size:12px">${w.memory_anchor||'点击编辑'}</span></td>
+          <td><span class="inline-edit" data-word="${w.word}" data-field="next_review">${w.next_review||'-'} (${w.interval||0}天)</span></td>
+          <td><button class="btn-sm btn-danger" onclick="deleteVocab('${w.word}')">🗑</button></td>
+        </tr>
+      `).join('')}</tbody>
+    </table>
+  `;
+  // Inline edit handlers
+  document.querySelectorAll('.inline-edit').forEach(span => {
+    span.addEventListener('click', function() { startInlineEdit(this); });
+  });
+  document.getElementById('selectAllCheck').checked = false;
+}
+
+// ── History ──────────────────────────────────────────────────
+let _historyOffset = 0, _historySkill = '', _historyHasMore = true;
+const HISTORY_PAGE = 20;
+
+function historySummary(r) {
+  const d = r.detail || {};
+  if (r.skill === 'writing') {
+    const parts = [];
+    if (d.tr) parts.push(`TR:${d.tr}`);
+    if (d.cc) parts.push(`CC:${d.cc}`);
+    if (d.lr) parts.push(`LR:${d.lr}`);
+    if (d.gra) parts.push(`GRA:${d.gra}`);
+    return parts.join(' ') || '写作评分';
+  }
+  if (r.skill === 'reading' || r.skill === 'listening') {
+    const skillName = r.skill === 'listening' ? '听力' : '阅读';
+    if (d.correct !== undefined) return `${skillName} ${d.correct}/${d.total||40} 对 · Band ${d.band||r.score}`;
+    return `${skillName} Band ${r.score}`;
+  }
+  if (r.skill === 'speaking') {
+    if (d.topic) return `话题: ${d.topic}` + (d.part ? ` (${d.part})` : '');
+    return '口语练习';
+  }
+  return r.task_type || '-';
+}
+
+async function loadHistory(reset = true) {
+  if (reset) { _historyOffset = 0; _historyHasMore = true; }
+  _historySkill = document.getElementById('historyFilter').value;
+  const records = await api(`/api/practice/history?skill=${_historySkill}&limit=${HISTORY_PAGE}&offset=${_historyOffset}`);
+  if (records.length === 0 && reset) {
+    document.getElementById('historyTable').innerHTML = '<p style="color:var(--text2)">暂无练习记录。</p>';
+    return;
+  }
+  if (records.length < HISTORY_PAGE) _historyHasMore = false;
+
+  const rowsHtml = records.map(r => `
+    <tr onclick="showHistoryDetail(${r.id})" style="cursor:pointer" title="点击查看详情">
+      <td>${r.date}</td>
+      <td><span class="skill-tag ${r.skill}">${r.skill}</span></td>
+      <td>${r.task_type||'-'}</td>
+      <td><strong>${r.score}</strong></td>
+      <td style="font-size:12px;color:var(--text2);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${historySummary(r)}</td>
+    </tr>
+  `).join('');
+
+  if (reset) {
+    document.getElementById('historyTable').innerHTML = `
+      <table><thead><tr><th>日期</th><th>科目</th><th>类型</th><th>分数</th><th>详情</th></tr></thead>
+      <tbody id="historyTbody">${rowsHtml}</tbody></table>
+      <div id="historyMore" style="text-align:center;margin-top:12px"></div>`;
+  } else {
+    document.getElementById('historyTbody').insertAdjacentHTML('beforeend', rowsHtml);
+  }
+  // Show/hide load more button
+  document.getElementById('historyMore').innerHTML = _historyHasMore
+    ? `<button class="btn-secondary btn-sm" onclick="loadMoreHistory()">📥 加载更多 (已显示 ${_historyOffset + records.length} 条)</button>`
+    : (reset ? '' : '<p style="color:var(--text2);font-size:12px">已加载全部记录</p>');
+  _historyOffset += records.length;
+}
+
+async function loadMoreHistory() {
+  await loadHistory(false);
+}
+
+async function showHistoryDetail(id) {
+  const modal = document.getElementById('historyModal');
+  const content = document.getElementById('historyModalContent');
+  content.innerHTML = '<p style="text-align:center;color:var(--text2)">⏳ 加载中...</p>';
+  modal.style.display = 'flex';
+  const r = await api('/api/practice/history/' + id);
+  if (r.error) { content.innerHTML = '<p style="color:var(--red)">加载失败: '+r.error+'</p>'; return; }
+  const d = r.detail || {};
+
+  const skillEmoji = {writing:'✍️',reading:'📖',listening:'🎧',speaking:'🗣'};
+  const skillName = {writing:'写作',reading:'阅读',listening:'听力',speaking:'口语'};
+
+  let html = `<h2 style="margin-bottom:4px">${skillEmoji[r.skill]||''} ${skillName[r.skill]||r.skill}练习详情</h2>
+    <p style="color:var(--text2);margin-bottom:16px">📅 ${r.date} | 📝 ${r.task_type||skillName[r.skill]} | ⭐ 得分: <strong style="font-size:20px;color:var(--accent)">${r.score}</strong></p>`;
+
+  // ── Writing ──────────────────────────────────────────────
+  if (r.skill === 'writing' && r.writing_detail?.length) {
+    const w = r.writing_detail[0];
+    const dims = [
+      {k:'tr',label:'TR 任务回应',desc:'是否完整回应题目、立场一致、论点充分展开'},
+      {k:'cc',label:'CC 连贯与衔接',desc:'段落逻辑递进、衔接自然、指代清晰'},
+      {k:'lr',label:'LR 词汇丰富度',desc:'词汇广度、同义替换、搭配准确度'},
+      {k:'gra',label:'GRA 语法多样性',desc:'复杂句式运用、语法准确性'},
+    ];
+    const avgTotal = ((w.tr||0)+(w.cc||0)+(w.lr||0)+(w.gra||0))/4;
+
+    html += `<div style="text-align:center;margin-bottom:16px">
+      <div style="font-size:36px;font-weight:800;color:var(--accent)">${avgTotal.toFixed(1)}</div>
+      <div style="color:var(--text2)">综合评分 (Band)</div>
+    </div>`;
+
+    if (w.topic) {
+      html += `<div class="card" style="margin-bottom:12px;padding:12px"><strong>📝 作文题目</strong><p style="margin-top:6px;font-size:13px;color:var(--text);white-space:pre-wrap">${w.topic}</p></div>`;
+    }
+
+    html += `<div class="card" style="margin-bottom:12px;padding:12px"><strong>📊 各维度评分</strong>`;
+    html += '<div class="score-bar" style="margin-top:10px">';
+    dims.forEach(x => {
+      const v = w[x.k] || 0;
+      const color = v >= 7 ? 'var(--green)' : v >= 6 ? 'var(--yellow)' : 'var(--red)';
+      const level = v >= 7 ? '良好' : v >= 6 ? '一般' : '需提升';
+      html += `<div class="score-dim" title="${x.desc}">
+        <div class="bar"><div class="bar-fill" style="width:${v/9*100}%;background:${color}"></div></div>
+        <div class="dim-label">${x.label}</div>
+        <div class="dim-value">${v||'?'}</div>
+        <div style="font-size:10px;color:${color}">${level}</div>
+      </div>`;
+    });
+    html += '</div>';
+    html += `<p style="font-size:11px;color:var(--text2);margin-top:8px">💡 鼠标悬停在每个维度上可以看到评分标准说明</p></div>`;
+
+    if (w.feedback) {
+      html += `<div class="card" style="margin-bottom:12px;padding:12px"><strong>🔍 逐段反馈与分析</strong><p style="font-size:13px;color:var(--text2);white-space:pre-wrap;margin-top:6px;line-height:1.8">${w.feedback}</p></div>`;
+    }
+    if (w.essay_text) {
+      html += `<details style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:600">📄 查看原文 (${w.essay_text.length} 字)</summary><div style="background:var(--surface2);padding:12px;border-radius:8px;margin-top:8px;font-size:13px;white-space:pre-wrap;max-height:300px;overflow-y:auto;line-height:1.8">${w.essay_text}</div></details>`;
+    }
+  }
+
+  // ── Reading / Listening ───────────────────────────────────
+  else if (r.skill === 'reading' || r.skill === 'listening') {
+    const sn = skillName[r.skill];
+    const acc = d.accuracy || 0;
+    const correct = d.correct || 0;
+    const total = d.total || 40;
+    const band = d.band || r.score;
+
+    // Accuracy interpretation
+    let accLabel = '', accColor = '';
+    if (acc >= 90) { accLabel = '优秀'; accColor = 'var(--green)'; }
+    else if (acc >= 70) { accLabel = '良好'; accColor = 'var(--accent)'; }
+    else if (acc >= 50) { accLabel = '一般'; accColor = 'var(--yellow)'; }
+    else { accLabel = '需提升'; accColor = 'var(--red)'; }
+
+    html += `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+      <div class="stat-card"><div class="value">${correct}/${total}</div><div class="label">答对 / 总题数</div></div>
+      <div class="stat-card"><div class="value" style="color:${accColor}">${acc}%</div><div class="label">正确率 · ${accLabel}</div></div>
+      <div class="stat-card green"><div class="value">${band}</div><div class="label">Band Score</div></div>
+    </div>`;
+
+    // Band interpretation in Chinese
+    const bandInfo = {
+      9: '专家水平：完全掌握', 8.5: '非常优秀：接近母语者', 8: '非常优秀：极少错误',
+      7.5: '良好：能应对复杂场景', 7: '良好：能有效沟通', 6.5: '合格：基本胜任',
+      6: '合格：能应对大部分场景', 5.5: '有限：仅能应对熟悉场景', 5: '有限：基本沟通困难',
+    };
+    const bi = bandInfo[band] || '';
+    html += `<div class="card" style="margin-bottom:12px;padding:12px"><strong>📈 成绩解读</strong>
+      <p style="margin-top:6px;font-size:14px">Band <strong style="color:var(--accent)">${band}</strong>：${bi||'请参考下方换算表了解对应的英语能力水平'}</p>
+      <p style="font-size:12px;color:var(--text2);margin-top:4px">${sn}共 ${total} 题，答对 ${correct} 题，正确率 ${acc}%。${acc >= 70 ? '继续保持这个状态！' : '还有提升空间，重点关注错题类型。'}</p>
+    </div>`;
+
+    if (d.section_scores && Object.keys(d.section_scores).length) {
+      html += `<div class="card" style="margin-bottom:12px;padding:12px"><strong>📂 各部分得分</strong>
+        <div style="margin-top:8px">${Object.entries(d.section_scores).map(([k,v])=>`<span class="tag" style="margin:2px">${k}: <strong>${v}</strong></span>`).join(' ')}</div></div>`;
+    }
+
+    // Score conversion table
+    html += `<details style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:600">📊 分数换算参考表</summary><div style="margin-top:8px;font-size:12px;color:var(--text2)">
+      <p style="margin-bottom:6px">${sn}满分 40 题，下表为答对题数对应的 Band Score：</p>`;
+    const bandTable = r.skill === 'listening'
+      ? [{r:'39-40',b:'9.0'},{r:'37-38',b:'8.5'},{r:'35-36',b:'8.0'},{r:'32-34',b:'7.5'},{r:'30-31',b:'7.0'},{r:'26-29',b:'6.5'},{r:'23-25',b:'6.0'},{r:'18-22',b:'5.5'},{r:'16-17',b:'5.0'}]
+      : [{r:'39-40',b:'9.0'},{r:'37-38',b:'8.5'},{r:'35-36',b:'8.0'},{r:'33-34',b:'7.5'},{r:'30-32',b:'7.0'},{r:'27-29',b:'6.5'},{r:'23-26',b:'6.0'},{r:'19-22',b:'5.5'},{r:'15-18',b:'5.0'}];
+    html += '<table class="rubric-table" style="width:100%"><thead><tr>';
+    bandTable.forEach(x => html += `<th>${x.r} 题</th>`);
+    html += '</tr></thead><tbody><tr>';
+    bandTable.forEach(x => html += `<td style="text-align:center;font-weight:600">${x.b}</td>`);
+    html += '</tr></tbody></table></div></details>';
+  }
+
+  // ── Speaking ──────────────────────────────────────────────
+  else if (r.skill === 'speaking') {
+    html += `<div class="card" style="margin-bottom:12px;padding:12px">
+      <p><strong>🗣 练习话题：</strong>${d.topic||'未记录'}</p>
+      <p><strong>📂 考试部分：</strong>${d.part||'未记录'}</p>
+      ${d.notes ? `<p style="margin-top:8px"><strong>📝 练习备注：</strong></p><p style="font-size:13px;color:var(--text2);white-space:pre-wrap;margin-top:4px">${d.notes}</p>` : ''}
+    </div>`;
+    html += `<p style="font-size:12px;color:var(--text2)">💡 完整口语评分分析（含 FC/LR/GRA/P 四维评分）在「练习」→「口语」页面结束考试后查看。</p>`;
+  }
+
+  // ── Footer ────────────────────────────────────────────────
+  html += `<button class="btn-secondary btn-sm" onclick="closeHistoryModal()" style="margin-top:8px">关闭</button>`;
+  content.innerHTML = html;
+}
+
+function closeHistoryModal() {
+  document.getElementById('historyModal').style.display = 'none';
+}
+// ── Diagnostic Summary ────────────────────────────────────────
+let diagLoaded = false;
+async function loadDiagnosis() {
+  const d = await api('/api/dashboard');
+  if (!d || d.error) return;
+  const card = document.getElementById('diagCard');
+  const container = document.getElementById('diagContent');
+  // Check if we have enough data
+  const hasData = (d.writing_history?.length||0) + (d.trends?.reading?.length||0) + (d.trends?.listening?.length||0) > 0;
+  if (!hasData) {
+    card.style.display = '';
+    container.innerHTML = `<p style="color:var(--text2)">还没有足够的练习数据来生成诊断。先去「练习」页提交几道题吧！</p>
+      <button class="btn-primary btn-sm" onclick="document.querySelector('[data-tab=plan]').click()">🎯 先去设置学习计划</button>`;
+    return;
+  }
+  card.style.display = '';
+  // If already loaded and cached, don't re-fetch
+  if (diagLoaded && container.querySelector('.diag-priority')) {
+    return;
+  }
+  // Show generate button instead of auto-loading every time
+  if (!diagLoaded) {
+    container.innerHTML = `<button class="btn-primary" onclick="refreshDiagnosis()" style="margin:8px 0">🤖 生成 AI 诊断报告</button>
+      <p style="font-size:12px;color:var(--text2)">基于你的练习历史和薄弱点，AI 会分析你的当前水平并给出提分建议。</p>`;
+  }
+}
+async function refreshDiagnosis() {
+  const container = document.getElementById('diagContent');
+  container.innerHTML = '<span class="spinner"></span> <span class="loading-text">AI 正在分析你的学习数据...</span>';
+  const report = await api('/api/diagnosis/weekly', {method:'POST'});
+  if (!report || report.summary==='AI 未连接' || report.error) {
+    container.innerHTML = '<p style="color:var(--text2)">AI 未连接，无法生成诊断。连接 API 后刷新。</p>';
+    return;
+  }
+  diagLoaded = true;
+  const prioLabels = report.skill_priority||[];
+  const prioColors = ['p1','p2','p3','p4'];
+  container.innerHTML = `
+    <p style="font-size:15px;font-weight:600;margin-bottom:10px">${report.summary||''}</p>
+    <div style="font-size:13px;color:var(--text2)">提分紧迫度：</div>
+    <div class="diag-priority">${prioLabels.map((s,i)=>`<span class="${prioColors[i]||'p4'}">${i+1}. ${s}</span>`).join('')}</div>
+    ${report.top_3_actions ? `
+    <div class="diag-actions">${report.top_3_actions.map((a,i)=>`<div>${i+1}. ${a}</div>`).join('')}</div>` : ''}
+    <div style="margin-top:10px;font-size:12px;color:var(--text2)">预估总分: ${report.estimated_overall||'?'} | 每科详情在「历史」页</div>
+  `;
+}
+
+// ── Speaking Exam ─────────────────────────────────────────────
+async function startSpeakingExam() {
+  document.getElementById('speakingChat').innerHTML = '<div class="chat-msg examiner"><div class="role">🤖 考官</div>⏳ 正在初始化考试...</div>';
+  const r = await api('/api/speaking/start', {method:'POST'});
+  if (r.error) { showToast('口语考官启动失败: '+r.error, 'error'); return; }
+  speakingExamActive = true; speakingHistory = [];
+  addChatMsg('examiner', r.text);
+  document.getElementById('speakingScore').innerHTML = '';
+}
+
+function addChatMsg(role, text) {
+  const chat = document.getElementById('speakingChat');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + role;
+  const roleLabel = role==='examiner'?'🤖 考官':role==='system'?'⚠️ 系统':'🧑 你';
+  div.innerHTML = `<div class="role">${roleLabel}</div>${text}`;
+  chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendSpeakingText() {
+  const input = document.getElementById('speakingInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  // Chinese detection — warm but strict reminder
+  if (speakingExamActive && hasChinese(text)) {
+    addChatMsg('system', "⚠️ 考官提醒：在雅思口语考试中必须全程使用英文。请用英语重新表达你的回答。Let's continue in English, shall we? 😊");
+    return;
+  }
+
+  if (!speakingExamActive) {
+    // Manual practice mode
+    addChatMsg('user', text);
+    return;
+  }
+  addChatMsg('user', text);
+  speakingHistory.push({role:'user', text});
+
+  // Thinking indicator
+  const thinkId = 'think-' + Date.now();
+  const chat = document.getElementById('speakingChat');
+  const thinkDiv = document.createElement('div');
+  thinkDiv.id = thinkId;
+  thinkDiv.className = 'chat-msg examiner thinking-msg';
+  thinkDiv.innerHTML = '<div class="role">🤖 考官</div>🤔 思考中<span class="dots-anim">...</span>';
+  chat.appendChild(thinkDiv);
+  chat.scrollTop = chat.scrollHeight;
+
+  // Get AI response
+  const r = await api('/api/speaking/continue', {method:'POST',
+    body: JSON.stringify({history: speakingHistory, answer: ''})});
+
+  // Remove thinking indicator
+  document.getElementById(thinkId)?.remove();
+
+  if (r.error) { showToast('错误: '+r.error, 'error'); return; }
+  speakingHistory.push({role:'examiner', text: r.text});
+  addChatMsg('examiner', r.text);
+}
+
+function hasChinese(text) {
+  const cjk = (text.match(/[一-鿿㐀-䶿]/g) || []).length;
+  return cjk / text.length > 0.3;
+}
+
+async function finishSpeakingExam() {
+  if (!speakingExamActive || speakingHistory.length===0) { showToast('没有活跃的考试', 'error'); return; }
+  document.getElementById('speakingChat').innerHTML += '<div class="chat-msg examiner"><div class="role">🤖 考官</div>⏳ 评分中...</div>';
+  const r = await api('/api/speaking/score', {method:'POST', body: JSON.stringify({history: speakingHistory})});
+  speakingExamActive = false; speakingHistory = [];
+  if (r.error) { showToast('评分失败: '+r.error, 'error'); return; }
+  let html = `<div class="feedback-card">
+      <div class="fb-position">口语总分: ${r.overall_band||'?'}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <div><strong>FC (流利连贯)</strong> ${r.fc||'?'} | <strong>LR (词汇)</strong> ${r.lr||'?'}</div>
+        <div><strong>GRA (语法)</strong> ${r.gra||'?'} | <strong>P (发音)</strong> ${r.p||'?'}</div>
+      </div>`;
+
+  // Detailed explanations
+  const dims = [
+    {key:'fc',label:'FC 流利度与连贯性',emoji:'🗣'},
+    {key:'lr',label:'LR 词汇丰富度',emoji:'📝'},
+    {key:'gra',label:'GRA 语法多样性与准确性',emoji:'📐'},
+    {key:'p',label:'P 发音与口语自然度',emoji:'🔊'},
+  ];
+  dims.forEach(d => {
+    const exp = r[d.key+'_explanation'];
+    if (exp) html += `<div class="card" style="margin-top:8px;padding:12px"><strong>${d.emoji} ${d.label} — ${r[d.key]||'?'}</strong><p style="font-size:13px;color:var(--text2);margin-top:4px;white-space:pre-wrap">${exp}</p></div>`;
+  });
+
+  // Strengths & weaknesses
+  if (r.strengths?.length) html += `<div style="margin-top:8px;font-size:13px">✅ ${r.strengths.map(s=>'<div>• '+s+'</div>').join('')}</div>`;
+  if (r.weaknesses?.length) html += `<div style="margin-top:4px;font-size:13px;color:var(--red)">⚠️ ${r.weaknesses.map(w=>'<div>• '+w+'</div>').join('')}</div>`;
+
+  // Improvement plan
+  if (r.to_improve) {
+    html += `<div class="card" style="margin-top:8px;padding:12px"><strong>📋 提升计划</strong>`;
+    if (r.to_improve.immediate) html += `<div style="font-size:13px;margin-top:4px">🔴 <strong>本周：</strong>${r.to_improve.immediate}</div>`;
+    if (r.to_improve.short_term) html += `<div style="font-size:13px;margin-top:2px">🟡 <strong>1-2月：</strong>${r.to_improve.short_term}</div>`;
+    if (r.to_improve.long_term) html += `<div style="font-size:13px;margin-top:2px">🟢 <strong>长期：</strong>${r.to_improve.long_term}</div>`;
+    html += `</div>`;
+  }
+
+  // Sample answer
+  if (r.sample_answer) html += `<div class="card" style="margin-top:8px;padding:12px"><strong>💬 范例回答 (Band 7+)</strong><p style="font-size:13px;color:var(--text2);margin-top:4px;font-style:italic">${r.sample_answer}</p></div>`;
+
+  html += `</div>`;
+  document.getElementById('speakingScore').innerHTML = html;
+  await api('/api/speaking/practice', {method:'POST', body: JSON.stringify({
+    topic: '口语模拟考试', notes: '', self_score: r.overall_band||0, part: 'Full Exam'})});
+  loadDashboard();
+}
+
+// ── Plan Chat ─────────────────────────────────────────────────
+function togglePlanChat() {
+  const drawer = document.getElementById('planChatDrawer');
+  const open = drawer.style.display === 'flex';
+  drawer.style.display = open ? 'none' : 'flex';
+  if (!open) {
+    document.getElementById('planChatInput').focus();
+    loadPlanChatHistory();
+  }
+}
+
+async function loadPlanChatHistory() {
+  const msgs = await api('/api/plan/chat/history?limit=30');
+  const container = document.getElementById('planChatMessages');
+  container.innerHTML = `<div class="chat-msg examiner"><div class="role">🤖 教练</div>你好！我是你的备考教练。我们可以一起讨论和调整学习计划。<br>试试说：<br>• "这周太忙了，能减轻任务吗？"<br>• "我想多练写作，加一些 Task 2 练习"<br>• "我听力比较弱，有什么建议？"</div>`;
+  for (const m of (msgs||[]).reverse()) {
+    const isUser = m.content.startsWith('用户: ');
+    const text = isUser ? m.content.slice(4) : (m.content.startsWith('教练: ') ? m.content.slice(4) : m.content);
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + (isUser ? 'user' : 'examiner');
+    div.innerHTML = `<div class="role">${isUser ? '🧑 你' : '🤖 教练'}</div>${text}`;
+    container.appendChild(div);
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+async function sendPlanChat() {
+  const input = document.getElementById('planChatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const container = document.getElementById('planChatMessages');
+
+  // Handle client-side commands
+  if (text.startsWith('/')) {
+    const cmd = text.split(/\s+/)[0].toLowerCase();
+    if (cmd === '/clear') {
+      container.innerHTML = `<div class="chat-msg examiner"><div class="role">🤖 教练</div>对话已清空。有什么我可以帮你的？</div>`;
+      // Clear conversation from memory by sending a reset
+      await api('/api/plan/chat/clear', {method:'POST'});
+      return;
+    }
+    if (cmd === '/help') {
+      const helpDiv = document.createElement('div');
+      helpDiv.className = 'chat-msg system';
+      helpDiv.innerHTML = `<div class="role">📋 命令列表</div>
+        <b>/clear</b> — 清空对话记录<br>
+        <b>/help</b> — 显示此帮助<br>
+        <b>/plan</b> — 显示当前计划<br>
+        <b>/weakness</b> — 分析当前薄弱点<br>
+        <b>/status</b> — 显示备考进度概览`;
+      container.appendChild(helpDiv);
+      container.scrollTop = container.scrollHeight;
+      return;
+    }
+    // Pass other commands to AI
+  }
+
+  // Remove existing thinking indicator if any (interrupt previous)
+  document.getElementById('plan-think')?.remove();
+
+  // Add user message
+  const userDiv = document.createElement('div');
+  userDiv.className = 'chat-msg user';
+  userDiv.innerHTML = `<div class="role">🧑 你</div>${text}`;
+  container.appendChild(userDiv);
+
+  // Thinking indicator
+  const thinkDiv = document.createElement('div');
+  thinkDiv.id = 'plan-think';
+  thinkDiv.className = 'chat-msg examiner thinking-msg';
+  thinkDiv.innerHTML = '<div class="role">🤖 教练</div>🤔 思考中<span class="dots-anim">...</span>';
+  container.appendChild(thinkDiv);
+  container.scrollTop = container.scrollHeight;
+
+  // Collect history from visible messages (exclude role label, get full text)
+  const history = [];
+  container.querySelectorAll('.chat-msg:not(.thinking-msg)').forEach(d => {
+    const role = d.classList.contains('user') ? 'user' : 'assistant';
+    const clone = d.cloneNode(true);
+    const roleEl = clone.querySelector('.role');
+    if (roleEl) roleEl.remove();
+    const content = clone.textContent.trim();
+    if (content) history.push({role, content});
+  });
+
+  const r = await api('/api/plan/chat', {method:'POST', body:JSON.stringify({message:text, history})});
+  document.getElementById('plan-think')?.remove();
+
+  if (r.error) { showToast('AI 响应失败: '+r.error, 'error'); return; }
+
+  // Add coach reply
+  const coachDiv = document.createElement('div');
+  coachDiv.className = 'chat-msg examiner';
+  coachDiv.innerHTML = `<div class="role">🤖 教练</div>${r.reply}`;
+  container.appendChild(coachDiv);
+
+  // Show plan changes
+  if (r.plan_changes && r.plan_changes.length > 0) {
+    for (const c of r.plan_changes) {
+      const card = document.createElement('div');
+      card.className = 'plan-change-card ' + c.action;
+      if (c.action === 'add') card.innerHTML = `✅ <strong>已添加</strong>：${c.item.task} (${c.item.skill}, ${c.item.estimated_min||30}min${c.item.date?' @'+c.item.date:''})`;
+      else if (c.action === 'update') card.innerHTML = `✏️ <strong>已更新</strong>：任务 #${c.item.id} ${c.item.task||''}`;
+      else if (c.action === 'delete') card.innerHTML = `🗑 <strong>已删除</strong>：任务 #${c.item.id}`;
+      container.appendChild(card);
+    }
+    loadPlan();
+    loadDashboard();
+    showToast('计划已更新', 'success');
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── Voice Recording ───────────────────────────────────────────
+let recognition = null;
+let _idleTimer = null;
+let _idleSeconds = 5;
+
+function updateIdleTimeout() {
+  _idleSeconds = parseInt(document.getElementById('idleTimeout').value) || 5;
+}
+
+function resetIdleTimer() {
+  if (_idleTimer) clearTimeout(_idleTimer);
+  _idleTimer = setTimeout(() => {
+    showToast('⏰ ' + _idleSeconds + '秒无语音输入，自动停止录音', 'success');
+    stopRecording();
+  }, _idleSeconds * 1000);
+}
+
+function toggleRecording() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showToast('浏览器不支持语音识别，请用 Chrome/Edge 或在输入框打字', 'error'); return;
+  }
+  const btn = document.getElementById('btnRecord');
+  if (recognition) { recognition._manualStop = true; recognition.stop(); recognition=null; btn.className='record-btn idle'; btn.textContent='🎤 点击录音'; if (_idleTimer) clearTimeout(_idleTimer); return; }
+  updateIdleTimeout();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR(); recognition.lang = 'en-US'; recognition.interimResults = true; recognition.continuous = true;
+  let _prevInterim = '';
+  resetIdleTimer();
+  recognition.onresult = (e) => {
+    resetIdleTimer(); // reset silence timer on any speech
+    const input = document.getElementById('speakingInput');
+    // Remove previous interim preview from the end of current input
+    let base = input.value;
+    if (_prevInterim && base.endsWith(_prevInterim)) {
+      base = base.slice(0, -_prevInterim.length).trimEnd();
+    }
+    // Separate final and interim parts
+    let finalText = '';
+    let interimText = '';
+    for (let i = 0; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        finalText += e.results[i][0].transcript;
+      } else {
+        interimText += e.results[i][0].transcript;
+      }
+    }
+    // Build result: existing base + new final + interim preview
+    if (finalText) {
+      base = base ? base + ' ' + finalText : finalText;
+    }
+    _prevInterim = interimText;
+    input.value = base + (interimText ? ' ' + interimText : '');
+    input.focus();
+  };
+  recognition.onerror = (e) => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return; // ignore benign errors
+    showToast('录音错误: '+e.error, 'error');
+    stopRecording();
+  };
+  recognition.onend = () => {
+    if (_idleTimer) { clearTimeout(_idleTimer); _idleTimer = null; }
+    // If user manually stopped (recognition being set to null soon), don't restart
+    // If browser auto-ended (timeout etc), auto-restart
+    if (recognition && !recognition._manualStop) {
+      try { recognition.start(); return; } catch(e) {}
+    }
+    // Manual stop: clean up interim text and UI
+    const input = document.getElementById('speakingInput');
+    if (_prevInterim && input.value.endsWith(_prevInterim)) {
+      input.value = input.value.slice(0, -_prevInterim.length).trimEnd();
+    }
+    _prevInterim = '';
+    const btn = document.getElementById('btnRecord');
+    btn.className = 'record-btn idle'; btn.textContent = '🎤 继续录音';
+    recognition = null;
+  };
+  recognition.start();
+  btn.className = 'record-btn recording'; btn.textContent = '⏹ 停止录音';
+}
+function stopRecording() {
+  if (_idleTimer) { clearTimeout(_idleTimer); _idleTimer = null; }
+  if (recognition) { recognition._manualStop = true; try{recognition.stop()}catch(e){} recognition=null; }
+  const btn = document.getElementById('btnRecord');
+  btn.className = 'record-btn idle'; btn.textContent = '🎤 点击录音';
+}
+
+</script>
+</body>
+</html>
